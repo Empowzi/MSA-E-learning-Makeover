@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      6.7
+// @version      6.8
 // @description  Clean UI, dark mode, subject artwork on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -1956,7 +1956,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v6.7 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v6.8 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================
@@ -2116,28 +2116,88 @@
         input.dispatchEvent(new Event('change', { bubbles: true }));
       }
 
-      function addBanner(message, withReset) {
+      // same look as the deadline panel and the pop-ups
+      const BANNER_CSS = `
+        #msa-autologin-banner {
+          position: relative; display: flex; align-items: flex-start; gap: 12px; box-sizing: border-box; width: 100%; max-width: 420px;
+          margin: 0 auto 18px; padding: 14px; border-radius: 18px; background: #1d2740; color: #fff; text-align: left; direction: ltr;
+          font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 14px 34px rgba(0,0,0,.28);
+          animation: msa-al-pop .4s ease both;
+        }
+        html.cp-dark #msa-autologin-banner { filter: invert(1) hue-rotate(180deg); }
+        #msa-autologin-banner .msa-al-ico {
+          flex: none; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+          font-size: 22px; line-height: 1; background: hsl(var(--c) 75% 55% / .25); border: 1px solid hsl(var(--c) 70% 55% / .55);
+        }
+        #msa-autologin-banner .msa-al-spin {
+          width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%;
+          border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: msa-al-spin .8s linear infinite;
+        }
+        #msa-autologin-banner .msa-al-mid { flex: 1; min-width: 0; }
+        #msa-autologin-banner .msa-al-title { font-size: 15px; font-weight: 800; line-height: 1.3; color: #fff; }
+        #msa-autologin-banner .msa-al-text { margin-top: 3px; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.82); }
+        #msa-autologin-banner button {
+          display: inline-block; width: auto; height: auto; margin: 10px 0 0; padding: 8px 16px; border: 0; border-radius: 999px; cursor: pointer;
+          background: linear-gradient(135deg, #7a5af0, #3b82f6); color: #fff; font: 700 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+          text-transform: none; letter-spacing: normal; box-shadow: none; transition: filter .15s, background .15s, transform .15s;
+        }
+        #msa-autologin-banner button:hover { filter: brightness(1.12); }
+        #msa-autologin-banner button:active { transform: scale(.96); }
+        #msa-autologin-banner button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        #msa-autologin-banner button.quiet { background: rgba(255,255,255,.14); }
+        #msa-autologin-banner button.quiet:hover { background: rgba(255,255,255,.26); filter: none; }
+        @keyframes msa-al-pop { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes msa-al-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          #msa-autologin-banner { animation: none; }
+          #msa-autologin-banner .msa-al-spin { animation-duration: 3s; }
+        }
+      `;
+
+      // icon = null shows a spinner; hue colours the icon tile; button = { id, text, quiet, onClick }
+      function addBanner({ icon, hue, title, text, button }) {
+        if (!document.getElementById('msa-autologin-style')) {
+          const st = document.createElement('style');
+          st.id = 'msa-autologin-style';
+          st.textContent = BANNER_CSS;
+          document.head.append(st);
+        }
         const old = document.getElementById('msa-autologin-banner');
         if (old) old.remove();
-        const box = document.createElement('div');
+        const div = (cls, txt) => {
+          const n = document.createElement('div');
+          n.className = cls;
+          if (txt) n.textContent = txt;
+          return n;
+        };
+        const box = div('');
         box.id = 'msa-autologin-banner';
-        box.style.cssText = 'text-align:center;margin:10px auto;color:#c00;';
-        const p = document.createElement('p');
-        p.textContent = message;
-        box.append(p);
-        if (withReset) {
+        box.setAttribute('role', 'status');
+        box.style.setProperty('--c', hue);
+        const ico = div('msa-al-ico', icon);
+        ico.setAttribute('aria-hidden', 'true');
+        if (!icon) ico.append(div('msa-al-spin'));
+        const mid = div('msa-al-mid');
+        mid.append(div('msa-al-title', title), div('msa-al-text', text));
+        if (button) {
           const b = document.createElement('button');
-          b.id = 'msa-reset'; b.type = 'button'; b.textContent = 'Reset saved login data';
-          b.addEventListener('click', () => {
-            GM_deleteValue(USER_KEY);
-            GM_deleteValue(PASS_KEY);
-            sessionStorage.removeItem(TRIED_FLAG);
-            location.reload();
-          });
-          box.append(b);
+          b.id = button.id; b.type = 'button'; b.textContent = button.text;
+          if (button.quiet) b.className = 'quiet';
+          b.addEventListener('click', button.onClick);
+          mid.append(b);
         }
+        box.append(ico, mid);
         form.insertAdjacentElement('beforebegin', box);
       }
+      const resetButton = {
+        id: 'msa-reset', text: 'Reset saved login', quiet: true,
+        onClick: () => {
+          GM_deleteValue(USER_KEY);
+          GM_deleteValue(PASS_KEY);
+          sessionStorage.removeItem(TRIED_FLAG);
+          location.reload();
+        },
+      };
 
       const savedUser = GM_getValue(USER_KEY);
       const savedPass = GM_getValue(PASS_KEY);
@@ -2158,8 +2218,8 @@
 
       // nothing saved yet: learn the login when you press the button
       if (!savedUser || !savedPass) {
-        addBanner('Enter your login details once and press login. They will be saved for next time. ' +
-          '(Or use the Tampermonkey menu: "Set / change saved e-learning login".)', false);
+        addBanner({ icon: '🔑', hue: 230, title: 'Log in once to turn on auto login',
+          text: 'Your login will be saved in this browser for next time. You can also set it from the Tampermonkey menu.' });
         learnLogin();
         return;
       }
@@ -2167,11 +2227,9 @@
       // you logged out yourself: wait until you want to come back
       if (GM_getValue(PAUSE_KEY, false)) {
         learnLogin();
-        addBanner('You logged out, so auto login and notifications are paused until you log in again.', false);
-        const go = document.createElement('button');
-        go.type = 'button'; go.id = 'msa-resume'; go.textContent = 'Log me in';
-        go.addEventListener('click', () => { GM_setValue(PAUSE_KEY, false); location.reload(); });
-        document.getElementById('msa-autologin-banner').append(go);
+        addBanner({ icon: '👋', hue: 265, title: 'You logged out',
+          text: 'Auto login and notifications are paused until you log in again.',
+          button: { id: 'msa-resume', text: 'Log me in', onClick: () => { GM_setValue(PAUSE_KEY, false); location.reload(); } } });
         return;
       }
 
@@ -2181,12 +2239,13 @@
       if (hasError || history.length >= 3) {
         log('not auto-filling. error shown:', hasError, ', recent tries:', history.length);
         learnLogin();
-        addBanner('Auto-login failed. Type the correct details below and they will replace the saved ones.', true);
+        addBanner({ icon: '⚠️', hue: 25, title: 'Auto login didn’t work',
+          text: 'Type the correct details below and they will replace the saved ones.', button: resetButton });
         return;
       }
 
       pushHist(TRIED_FLAG, history);
-      addBanner('Logging in automatically…', true);
+      addBanner({ icon: null, hue: 230, title: 'Logging you in…', text: 'Using your saved login.', button: resetButton });
 
       let tries = 0;
       let stable = 0;
@@ -2216,7 +2275,7 @@
         } else if (tries >= 60) {
           clearInterval(filler);
           log('could not fill the fields after', tries, 'checks');
-          addBanner('Could not fill the login fields. Try reloading the page.', false);
+          addBanner({ icon: '⚠️', hue: 25, title: 'Couldn’t fill in your login', text: 'Try reloading the page.' });
         }
       }, 150);
     }
@@ -2870,11 +2929,21 @@
 
   // dark mode is applied before the page is drawn, so there is no white flash
   if (onSite) safe('early dark', () => {
-    if (!document.documentElement || localStorage.getItem('cp-dark-mode') === '0') return;
-    const st = document.createElement('style');
-    st.textContent = 'html.cp-dark{filter:invert(1) hue-rotate(180deg);background:#e4e4e4}html.cp-dark img,html.cp-dark video{filter:invert(1) hue-rotate(180deg)}';
-    document.documentElement.append(st);
-    document.documentElement.classList.add('cp-dark');
+    if (localStorage.getItem('cp-dark-mode') === '0') return;
+    const paint = () => {
+      const st = document.createElement('style');
+      st.textContent = 'html.cp-dark{filter:invert(1) hue-rotate(180deg);background:#e4e4e4}html.cp-dark img,html.cp-dark video{filter:invert(1) hue-rotate(180deg)}';
+      document.documentElement.append(st);
+      document.documentElement.classList.add('cp-dark');
+    };
+    if (document.documentElement) { paint(); return; }
+    // started before <html> exists: go dark the moment it appears (this runs before the first paint)
+    const mo = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      mo.disconnect();
+      paint();
+    });
+    mo.observe(document, { childList: true });
   });
 
   const start = () => {

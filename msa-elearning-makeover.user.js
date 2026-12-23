@@ -4,11 +4,12 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      6.8
+// @version      6.9
 // @description  Clean UI, dark mode, subject artwork on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
 // @connect      e-learning.msa.edu.eg
+// @connect      ntfy.sh
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_deleteValue
@@ -1956,7 +1957,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v6.8 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v6.9 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================
@@ -2313,6 +2314,7 @@
     const REMINDED_KEY = 'msa_reminded';
     const RECENT_KEY = 'msa_recent_toasts';
     const DISMISS_KEY = 'msa_dismissed';
+    const PHONE_KEY = 'msa_phone_topic';     // ntfy channel name; empty = phone alerts are off (default)
     const TOAST_MS = 60000;
     const TAB_ID = Math.random().toString(36).slice(2);
 
@@ -2538,7 +2540,55 @@
     // you changed page while a pop-up was up: show it again here for the time it had left
     load(RECENT_KEY, []).forEach((d) => { const age = Date.now() - d.t; if (age >= 0 && age < TOAST_MS - 5000) showStored(d, age); });
 
-    function notify(heading, text, href, level) {
+    // ---------- Phone alerts (optional, off until you turn them on in the menu) ----------
+    // Goes through the free ntfy app. Only the title, course, due time and link are sent, never the message itself.
+    const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+    async function sendToPhone(title, message, href, urgent) {
+      const topic = GM_getValue(PHONE_KEY, '');
+      if (!topic) return false;
+      const msg = { topic, title: clip(title, 150), message: clip(message, 400), priority: urgent ? 4 : 3, tags: [urgent ? 'fire' : 'mortar_board'] };
+      if (href) msg.click = href;
+      for (let i = 0; i < 2; i++) {
+        if (i) await sleep(15000);                                      // one more try, in case the connection dropped
+        try {
+          const r = await request('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
+          if (r.status >= 200 && r.status < 300) return true;
+          console.warn('[MSA notifier] Phone alert refused: HTTP', r.status);
+        } catch (e) { console.warn('[MSA notifier] Phone alert failed:', e); }
+      }
+      return false;
+    }
+
+    function registerPhoneMenu() {
+      const showName = (topic) => prompt('Phone alerts are on.\n\nIn the ntfy app on your phone, tap + and add this channel name. ' +
+        'Keep it private: anyone who has it can read your alerts.', topic);
+      const test = async () => {
+        if (!GM_getValue(PHONE_KEY, '')) { alert('Phone alerts are off. Use "Phone alerts: turn on / show channel name" first.'); return; }
+        const ok = await sendToPhone('MSA phone alerts work', 'New announcements and close deadlines will show up here.', BASE + '/my/');
+        showToast('MSA phone alerts', ok
+          ? 'Test sent. If your phone stays quiet, check that the channel name in the ntfy app is exactly the same.'
+          : 'The test could not be sent. Check your connection, and allow ntfy.sh if your userscript manager asks.');
+      };
+      GM_registerMenuCommand('Phone alerts: turn on / show channel name', () => {
+        let topic = GM_getValue(PHONE_KEY, '');
+        if (!topic) {
+          if (!confirm('Turn on phone alerts?\n\nThe title, course, due time and link of new alerts will be sent through ntfy.sh, a free notification ' +
+            'service that is not part of MSA. Your login and the message text are never sent.\n\nAlerts are sent only while this browser is open.')) return;
+          topic = 'msa-' + [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+          GM_setValue(PHONE_KEY, topic);
+        }
+        showName(topic);
+      });
+      GM_registerMenuCommand('Phone alerts: send a test', test);
+      GM_registerMenuCommand('Phone alerts: turn off', () => {
+        GM_deleteValue(PHONE_KEY);
+        alert('Phone alerts are off. If you turn them on again, you will get a new channel name.');
+      });
+    }
+
+    // phone = the short text for the phone; without it, nothing is sent there
+    function notify(heading, text, href, level, phone) {
+      if (phone) sendToPhone(heading, phone, href, level === 'urgent' || (!level && isImportant(heading + ' ' + text)));
       GM_notification({
         title: (level === 'urgent' ? '🔥 ' : level ? '⏰ ' : isImportant(heading + ' ' + text) ? '⚠️ ' : '') + heading,
         text: text.slice(0, CONFIG.systemMaxChars),
@@ -2676,7 +2726,7 @@
           const many = !firstTime && freshIds.length > 3;
           if (many) {
             notify('New announcements – ' + name, `${freshIds.length} new posts\n` +
-              freshIds.slice(0, 5).map((d) => '• ' + (items.get(d).title || 'Announcement')).join('\n'), forumUrl);
+              freshIds.slice(0, 5).map((d) => '• ' + (items.get(d).title || 'Announcement')).join('\n'), forumUrl, undefined, `${freshIds.length} new posts`);
             stats.newAnn += freshIds.length;
           }
           for (const [did, item] of items) {
@@ -2684,7 +2734,7 @@
             if (!firstTime && !many && !stats.bellPosts.has(did)) {
               const body = await getAnnouncementText(item.href);
               const title = item.title || 'New announcement';
-              notify('New announcement – ' + name, body ? `${title}\n${body}` : title + '\n(click to open)', item.href);
+              notify('New announcement – ' + name, body ? `${title}\n${body}` : title + '\n(click to open)', item.href, undefined, title);
               stats.newAnn++;
             }
             known.add(did);
@@ -2752,13 +2802,13 @@
       fresh.forEach((n) => { if (postId(n)) stats.bellPosts.add(postId(n)); });
       stats.newBell += fresh.length;
       if (fresh.length > 3) {
-        notify('MSA e-learning', `${fresh.length} new notifications`, allUrl);
+        notify('MSA e-learning', `${fresh.length} new notifications`, allUrl, undefined, `${fresh.length} new notifications`);
       } else {
         fresh.forEach((n) => {
           const subject = htmlToText(n.subject || n.shortenedsubject);
           const body = htmlToText(n.fullmessagehtml || n.text || n.fullmessage || n.smallmessage);
           const text = body && body !== subject ? `${subject}\n${body}` : subject;
-          notify('MSA alert', text, n.contexturl || allUrl);
+          notify('MSA alert', text, n.contexturl || allUrl, undefined, subject || 'New alert');
         });
       }
       unseen.forEach((n) => seenSet.add(n.id));
@@ -2815,10 +2865,11 @@
         const level = (list) => (list.some((r) => r.d.ts - Date.now() <= 3 * 3600e3) ? 'urgent' : 'normal');
         if (due.length > 3) {
           notify(`${due.length} deadlines coming up`,
-            due.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n'), BASE + '/my/', level(due));
+            due.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n'), BASE + '/my/', level(due),
+            due.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n'));
         } else {
           due.forEach((r) => notify(`Due in ${timeLeft(r.d.ts - Date.now())}${r.d.subject ? ' – ' + r.d.subject : ''}`,
-            `${r.d.name}\n${whenText(r.d.ts)}`, r.d.href || BASE + '/my/', level([r])));
+            `${r.d.name}\n${whenText(r.d.ts)}`, r.d.href || BASE + '/my/', level([r]), `${r.d.name}\n${whenText(r.d.ts)}`));
         }
       } finally {
         reminding = false;
@@ -2900,6 +2951,7 @@
     });
     GM_registerMenuCommand('Send test notification', () =>
       notify('New announcement – Engineering Physics II', 'Test: assignment due soon\nThis is where the message text will appear.', BASE));
+    registerPhoneMenu();
     GM_registerMenuCommand('Reset (forget everything)', () => {
       save(SEEN_KEY, {});
       save(COURSES_KEY, {});
@@ -2910,8 +2962,8 @@
       save(DEADLINES_KEY, { t: 0, list: [] });
       save(REMINDED_KEY, {});
       save(LOGIN_TRY_KEY, { t: 0, fails: 0 });
-      [USER_KEY, PASS_KEY, PENDING_KEY].forEach((k) => GM_deleteValue(k));
-      alert('Reset done, and your saved login was removed. The next check will save what exists now as the starting point.');
+      [USER_KEY, PASS_KEY, PENDING_KEY, PHONE_KEY].forEach((k) => GM_deleteValue(k));
+      alert('Reset done. Your saved login was removed and phone alerts are off. The next check will save what exists now as the starting point.');
     });
 
     setTimeout(() => {

@@ -27,6 +27,10 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 - Opens automatically on My courses
 - Press 🔄 to check again
 
+**Auto login**
+- Logs you back in when your session expires, using the login you typed last time (see [Privacy](#privacy))
+- Pauses when you log out yourself, until you log in again
+
 **Pop-up alerts on any website**
 - New course announcements and bell notifications appear as pop-ups on whatever site you have open, plus a system notification
 - Messages containing words like *assignment*, *deadline*, *quiz*, or *exam* are highlighted as important
@@ -42,7 +46,8 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 
 - The script talks only to `e-learning.msa.edu.eg` (declared in `@connect`). Nothing is sent to any other server and there is no tracking.
 - It runs on all websites only so it can show pop-up alerts wherever you are. On sites other than e-learning, it adds the pop-up box and nothing else.
-- It uses your existing e-learning login session. It never sees or stores your password.
+- **Your password is saved if you use auto login.** When you log in on the e-learning login page, the script saves your username and password so it can log you in again when your session expires. They are stored **unencrypted** in your userscript manager's storage on your own device, and are sent only to `e-learning.msa.edu.eg`. Don't use the script on a shared computer.
+- To delete the saved login, use **Forget saved login** or **Reset** in the userscript manager's menu. The script saves it again the next time you log in on the login page.
 - Your course list, seen announcements, and settings are saved locally in your browser and userscript manager.
 - To check whether you submitted an assignment, it opens the assignment pages in the background (the same request your browser makes when you click them).
 
@@ -51,7 +56,9 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 Open your userscript manager's menu on any page to find:
 - **Check now**: run the notification check immediately
 - **Send test notification**: preview how a pop-up looks
-- **Reset (forget everything)**: clear remembered courses and seen notifications
+- **Set / change saved e-learning login**: save or update the login used by auto login
+- **Forget saved login**: delete the saved username and password
+- **Reset (forget everything)**: clear remembered courses, seen notifications, and the saved login
 
 ## Troubleshooting
 

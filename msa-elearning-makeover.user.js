@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      6.6
+// @version      6.7
 // @description  Clean UI, dark mode, subject artwork on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -76,7 +76,9 @@
       /^page-(course-view|mod-|course-edit|course-modedit)/.test(body.id) ||
       body.classList.contains('path-course-view') ||
       body.classList.contains('path-mod');
-    const enableCards = !isInsideCourse;                       // dashboard / my courses cards
+    const isMyCourses = /^page-my-(courses|index)$/.test(body.id) || /\/my\/(courses\.php)?\/?$/.test(location.pathname);
+    // cards only on pages that really list courses (not the calendar, grades, messages...)
+    const enableCards = !isInsideCourse && (isMyCourses || /^page-(site-index|course-index|course-search)/.test(body.id));
     const isCourse = body.classList.contains('path-course-view') || /^page-course-view/.test(body.id);
     const isMod = body.classList.contains('path-mod') || /^page-mod-/.test(body.id);
     const isAssign = body.classList.contains('path-mod-assign') || /^page-mod-assign/.test(body.id);
@@ -1027,7 +1029,8 @@
 
     const getLink = (el) => {
       const cn = el.querySelector('.coursename');
-      if (cn && !cn.closest(EXCLUDE)) return cn;
+      // on catalogue pages .coursename is a heading around the link: use the link, so it survives the rename
+      if (cn && !cn.closest(EXCLUDE)) return cn.matches('a') ? cn : cn.querySelector('a') || cn;
       return [...el.querySelectorAll('a[href*="course/view.php"]')].find(isCourseLink) || null;
     };
 
@@ -1169,8 +1172,9 @@
     function rel(ms) {
       const h = ms / 36e5;
       if (h < 1) return Math.max(1, Math.round(ms / 6e4)) + ' min';
-      if (h < 24) return Math.round(h) + 'h';
-      return Math.ceil(ms / 864e5) + 'd';
+      const hrs = Math.round(h), d = Math.floor(hrs / 24);
+      if (!d) return hrs + 'h';
+      return d + 'd' + (d < 3 && hrs % 24 ? ` ${hrs % 24}h` : '');      // never round up to a whole extra day
     }
     function chipFor(ts) {
       const ms = ts - Date.now();
@@ -1308,7 +1312,10 @@
       if (doc.querySelector('.submissionstatustable')) return 'none';
       return null;
     }
+    // For assignments the completion tick proves nothing (you can tick it by hand, or it may only need a view),
+    // so those are always judged by their real submission status.
     function doneByCompletion(li) {
+      if (li.classList.contains('modtype_assign')) return false;
       if (li.querySelector('[data-toggletype="manual:undo"]')) return true;
       const ci = li.querySelector('[data-region="completion-info"]');
       return !!(ci && /^\s*Done\b/i.test(ci.textContent));
@@ -1511,12 +1518,12 @@
     /* =====================================================
        DEADLINE ALERT (button in the top bar, next to the bell)
     ===================================================== */
-    const isMyCourses = /^page-my-(courses|index)$/.test(body.id) || /\/my\/(courses\.php)?\/?$/.test(location.pathname);
     const COURSES_KEY = 'cp-courses';
     let autoDone = false, autoT, scanning = false, lastScan = null;     // lastScan = { t, todo }
 
     // course list: live cards when visible, otherwise the list remembered from My courses
     function liveCourses() {
+      if (!isMyCourses) return [];                                       // the catalogue also lists courses you are not in
       return [...document.querySelectorAll('.cp-card')].map((c) => {
         const l = getLink(c);
         return l && { subject: l.title || getName(l), href: l.href || (l.closest('a') || {}).href };
@@ -1569,7 +1576,7 @@
         const id = cmidOf(href);
         out.push({
           name: getName(link), ts, href, id, subject,
-          status: doneByCompletion(li) ? 'submitted' : (!force && id && cachedStatus(id)) || null,
+          status: (!force && id && cachedStatus(id)) || null,
         });
       });
       return out;
@@ -1949,7 +1956,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v6.6 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'inside course/activity'));
+    LOG('v6.7 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================
@@ -1979,6 +1986,7 @@
     GM_registerMenuCommand('Forget saved login', () => {
       GM_deleteValue(USER_KEY);
       GM_deleteValue(PASS_KEY);
+      GM_deleteValue(PENDING_KEY);
       alert('Saved login removed.');
     });
     GM_registerMenuCommand('Auto login: show status', () => {
@@ -2035,6 +2043,10 @@
       h.push(Date.now());
       try { sessionStorage.setItem(key, JSON.stringify(h)); } catch (e) { /* ignore */ }
     };
+
+    // Moodle shows "Your session has timed out" in the same box as a wrong password; only the second is a failed login
+    const loginFailed = () => [...document.querySelectorAll('#loginerrormessage, .loginerrors, .alert-danger')]
+      .some((n) => !/timed\s*out|session (has )?expired|انتهت/i.test(n.textContent));
 
     function findElements() {
       const passInput = document.querySelector('input[type="password"]');
@@ -2142,7 +2154,7 @@
         submitBtn.addEventListener('click', keep, true);
         form.addEventListener('keydown', (e) => { if (e.key === 'Enter') keep(); }, true);
       };
-      if (document.querySelector('#loginerrormessage, .loginerrors, .alert-danger')) GM_deleteValue(PENDING_KEY);
+      if (loginFailed()) GM_deleteValue(PENDING_KEY);
 
       // nothing saved yet: learn the login when you press the button
       if (!savedUser || !savedPass) {
@@ -2165,7 +2177,7 @@
 
       // Loop guard: stop if Moodle shows a login error, or after 3 tries in a minute
       const history = getHist(TRIED_FLAG);
-      const hasError = !!document.querySelector('#loginerrormessage, .loginerrors, .alert-danger');
+      const hasError = loginFailed();
       if (hasError || history.length >= 3) {
         log('not auto-filling. error shown:', hasError, ', recent tries:', history.length);
         learnLogin();
@@ -2195,7 +2207,7 @@
           cur.submitBtn.click();
           // if the click did nothing (a script blocked it), submit the form directly once
           setTimeout(() => {
-            const failed = document.querySelector('#loginerrormessage, .loginerrors');
+            const failed = loginFailed();
             if (location.pathname.startsWith('/login/') && document.contains(cur.form) && !failed) {
               log('still on the login page after the click, submitting the form directly');
               try { if (cur.form.requestSubmit) cur.form.requestSubmit(); else cur.form.submit(); } catch (e) { log('direct submit failed:', e); }
@@ -2218,7 +2230,7 @@
     const CONFIG = {
       checkEveryMinutes: 5,
       remindHoursBefore: [72, 24, 3],   // deadline reminders: 3 days, 1 day and 3 hours before
-      importantWords: ['assignment', 'deadline', 'due', 'overdue', 'quiz', 'submission', 'exam', 'midterm', 'project'],
+      importantWords: ['assignment', 'deadline', 'due', 'overdue', 'quiz', 'submission', 'exam', 'examination', 'midterm', 'project'],
       toastMaxChars: 700,     // how much text the on-page pop-up shows
       systemMaxChars: 250     // how much text the system notification shows
     };
@@ -2248,7 +2260,9 @@
     const load = (k, d) => { try { const v = JSON.parse(GM_getValue(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
     const save = (k, v) => GM_setValue(k, JSON.stringify(v));
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const isImportant = (t) => CONFIG.importantWords.some((w) => t.toLowerCase().includes(w));
+    // whole words only (plus plurals), so "example" is not an exam; digits and _ may touch the word ("Quiz1")
+    const IMPORTANT_RE = new RegExp(`(?<![a-z])(?:${CONFIG.importantWords.join('|')})(?:s|zes)?(?![a-z])`, 'i');
+    const isImportant = (t) => IMPORTANT_RE.test(t);
 
     function htmlToText(html) {
       const s = (html || '').replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n');
@@ -2719,7 +2733,8 @@
       if (m < 60) return m + ' min';
       const h = Math.round(m / 60);
       if (h < 48) return h + (h === 1 ? ' hour' : ' hours');
-      return Math.round(h / 24) + ' days';
+      const rest = h % 24;
+      return Math.floor(h / 24) + ' days' + (rest ? ` ${rest}${rest === 1 ? ' hour' : ' hours'}` : '');
     };
     const whenText = (ts) => new Date(ts).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -2836,7 +2851,8 @@
       save(DEADLINES_KEY, { t: 0, list: [] });
       save(REMINDED_KEY, {});
       save(LOGIN_TRY_KEY, { t: 0, fails: 0 });
-      alert('Reset done. The next check will save what exists now as the starting point.');
+      [USER_KEY, PASS_KEY, PENDING_KEY].forEach((k) => GM_deleteValue(k));
+      alert('Reset done, and your saved login was removed. The next check will save what exists now as the starting point.');
     });
 
     setTimeout(() => {

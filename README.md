@@ -36,6 +36,11 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 - Messages containing words like *assignment*, *deadline*, *quiz*, or *exam* are highlighted as important
 - Checks every 5 minutes, using only one open tab at a time
 
+**Phone alerts (optional)**
+- Sends new announcements, bell alerts and deadline reminders to your phone through the free [ntfy](https://ntfy.sh) app
+- To set it up: install ntfy, choose **Phone alerts: turn on / show channel name** in your userscript manager's menu, then add that channel name in the app
+- Works only while your browser is open on a computer
+
 ## Install
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey.
@@ -44,7 +49,8 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 
 ## Privacy
 
-- The script talks only to `e-learning.msa.edu.eg` (declared in `@connect`). Nothing is sent to any other server and there is no tracking.
+- By default, the script talks only to `e-learning.msa.edu.eg`. There is no tracking.
+- **Phone alerts are off unless you turn them on.** When they are on, the title, course, due time and link of each alert are sent through [ntfy.sh](https://ntfy.sh), a free notification service that is not part of MSA. Your login and the message text are never sent. Anyone who has your channel name can read your alerts, so keep it private.
 - It runs on all websites only so it can show pop-up alerts wherever you are. On sites other than e-learning, it adds the pop-up box and nothing else.
 - **Your password is saved if you use auto login.** When you log in on the e-learning login page, the script saves your username and password so it can log you in again when your session expires. They are stored **unencrypted** in your userscript manager's storage on your own device, and are sent only to `e-learning.msa.edu.eg`. Don't use the script on a shared computer.
 - To delete the saved login, use **Forget saved login** or **Reset** in the userscript manager's menu. The script saves it again the next time you log in on the login page.
@@ -58,7 +64,8 @@ Open your userscript manager's menu on any page to find:
 - **Send test notification**: preview how a pop-up looks
 - **Set / change saved e-learning login**: save or update the login used by auto login
 - **Forget saved login**: delete the saved username and password
-- **Reset (forget everything)**: clear remembered courses, seen notifications, and the saved login
+- **Phone alerts: turn on / show channel name**, **send a test**, **turn off**: manage alerts on your phone
+- **Reset (forget everything)**: clear remembered courses, seen notifications, and the saved login, and turn off phone alerts
 
 ## Troubleshooting
 

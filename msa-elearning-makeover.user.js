@@ -2929,11 +2929,21 @@
 
   // dark mode is applied before the page is drawn, so there is no white flash
   if (onSite) safe('early dark', () => {
-    if (!document.documentElement || localStorage.getItem('cp-dark-mode') === '0') return;
-    const st = document.createElement('style');
-    st.textContent = 'html.cp-dark{filter:invert(1) hue-rotate(180deg);background:#e4e4e4}html.cp-dark img,html.cp-dark video{filter:invert(1) hue-rotate(180deg)}';
-    document.documentElement.append(st);
-    document.documentElement.classList.add('cp-dark');
+    if (localStorage.getItem('cp-dark-mode') === '0') return;
+    const paint = () => {
+      const st = document.createElement('style');
+      st.textContent = 'html.cp-dark{filter:invert(1) hue-rotate(180deg);background:#e4e4e4}html.cp-dark img,html.cp-dark video{filter:invert(1) hue-rotate(180deg)}';
+      document.documentElement.append(st);
+      document.documentElement.classList.add('cp-dark');
+    };
+    if (document.documentElement) { paint(); return; }
+    // started before <html> exists: go dark the moment it appears (this runs before the first paint)
+    const mo = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      mo.disconnect();
+      paint();
+    });
+    mo.observe(document, { childList: true });
   });
 
   const start = () => {

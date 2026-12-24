@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.2
+// @version      8.3
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -31,6 +31,7 @@
 // @resource     cp-it https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/it.webp
 // @resource     cp-eng101 https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/eng101.webp
 // @resource     cp-history https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/history.webp
+// @resource     cp-worldhist https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/worldhist.webp
 // @resource     cp-critical https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/critical.webp
 // @resource     cp-masscomm https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/masscomm.webp
 // @resource     cp-psych https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/psych.webp
@@ -1169,7 +1170,7 @@
     const photoUrl = (k) => { try { return GM_getResourceURL('cp-' + k) || ''; } catch (e) { return ''; } };
 
     // course photos: name -> vertical focus %
-    const PHOTOS = { phys2: 50, phys1: 50, mech1: 45, mech2: 52, chem: 55, draw: 42, eng201: 50, calc1: 60, calc2: 78, workshop: 52, it: 50, eng101: 50, history: 50, critical: 50, masscomm: 50, psych: 50 };
+    const PHOTOS = { phys2: 50, phys1: 50, mech1: 45, mech2: 52, chem: 55, draw: 42, eng201: 50, calc1: 60, calc2: 78, workshop: 52, it: 50, eng101: 50, history: 50, worldhist: 50, critical: 50, masscomm: 50, psych: 50 };
 
     // which photo belongs to which course (by name, and by course id where one was given)
     const PHOTO_RULES = [
@@ -1185,6 +1186,7 @@
       ['calc1',     (t) => /calculus[\s(_-]*(i|1)\b/i.test(t)],
       ['workshop',  (t) => /workshop/i.test(t)],
       ['history',   (t, id) => id === '2245' || /contem\w*\s+egypt/i.test(t)],
+      ['worldhist', (t) => /world\s+history|HUM[_\s-]?130(?!\d)/i.test(t)],
       ['critical',  (t, id) => id === '2291' || /critical\s*(&|and)?\s*design\s*thinking|critical\s+thinking/i.test(t)],
       ['masscomm',  (t) => /mass\s+comm/i.test(t)],
       ['psych',     (t) => /psycholog|علم\s*النفس/i.test(t)],

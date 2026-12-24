@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.1
+// @version      8.2
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -720,6 +720,21 @@
         .card { --bs-card-bg: var(--cp-card); --bs-card-color: var(--cp-ink); --bs-card-border-color: var(--cp-line); --bs-card-cap-bg: var(--cp-raise); --bs-card-cap-color: var(--cp-ink); }
         .list-group { --bs-list-group-bg: var(--cp-card); --bs-list-group-color: var(--cp-ink); --bs-list-group-border-color: var(--cp-line); --bs-list-group-action-color: var(--cp-ink); --bs-list-group-action-hover-color: var(--cp-ink); --bs-list-group-action-hover-bg: var(--cp-raise); --bs-list-group-action-active-color: var(--cp-ink); --bs-list-group-action-active-bg: var(--cp-raise); --bs-list-group-active-color: #fffaf2; --bs-list-group-active-bg: var(--cp-fill); --bs-list-group-active-border-color: var(--cp-fill); }
         .modal { --bs-modal-bg: var(--cp-card); --bs-modal-color: var(--cp-ink); --bs-modal-border-color: var(--cp-line); --bs-modal-header-border-color: var(--cp-line); --bs-modal-footer-border-color: var(--cp-line); }
+        /* uploading and choosing files */
+        .file-picker .fp-content, .fp-panel-button, .fp-iconview .fp-filename-field .fp-filename, .filepicker-filelist .dndupload-target, .filemanager-container .dndupload-target { background: var(--cp-card); color: var(--cp-ink); }
+        .file-picker .fp-list .fp-repo.active, .file-picker .ygtvfocus, .filemanager .ygtvfocus, .fitem.disabled .filepicker-filelist, .fitem.disabled .filemanager-container { background: var(--cp-raise); }
+        .filemanager-container, .filepicker-filelist, .fp-navbar, .filepicker-filelist .filepicker-container, .filemanager.fm-noitems .fm-empty-container { border-color: var(--cp-line); }
+        .filepicker-filelist .dndupload-target, .filemanager-container .dndupload-target { border-color: var(--cp-brand); } .dndupload-arrow { color: var(--cp-soft); }
+        .fp-iconview .fp-thumbnail, .fp-select .fp-thumbnail { background: #fbf5e9; border-color: var(--cp-line); border-radius: 8px; }   /* light in both modes: the file icons are dark */
+        .fp-iconview .fp-thumbnail:hover { background: #fffaf2; border-color: var(--cp-brand); }
+        .fp-iconview .fp-thumbnail img, .fp-select .fp-thumbnail img { border-color: transparent; }
+        .fp-viewbar:not(.disabled) a.checked { background-color: var(--cp-fill); border-color: var(--cp-fill); color: #fffaf2; } .fp-viewbar a.checked .icon { color: inherit; }
+        .filemanager .yui3-datatable-header { background: var(--cp-raise) !important; color: var(--cp-ink) !important; border-color: var(--cp-line) !important; }
+        .filemanager .yui3-datatable-odd .yui3-datatable-cell, .filemanager .yui3-datatable-even .yui3-datatable-cell { background-color: var(--cp-card) !important; color: var(--cp-ink); border-color: var(--cp-line); }
+        .filemanager.fp-select .fp-reflist .fp-value { background: var(--cp-raise); border-color: var(--cp-line); }
+        .moodle-dialogue-base .closebutton { color: var(--cp-ink); }
+        .moodle-dialogue .moodle-dialogue-bd .content-lightbox { background-color: var(--cp-card); }
+        .hover-tooltip-container .hover-tooltip { background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-line); } .hover-tooltip-container .hover-tooltip:after { border-top-color: var(--cp-card); }
         .popover { --bs-popover-bg: var(--cp-card); --bs-popover-body-color: var(--cp-ink); --bs-popover-border-color: var(--cp-line); --bs-popover-header-bg: var(--cp-raise); --bs-popover-header-color: var(--cp-ink); --bs-popover-arrow-border: var(--cp-line); }
         .toast { --bs-toast-bg: var(--cp-card); --bs-toast-color: var(--cp-ink); --bs-toast-header-bg: var(--cp-raise); --bs-toast-header-color: var(--cp-ink); }
         .nav-tabs { --bs-nav-tabs-border-color: var(--cp-line); --bs-nav-tabs-link-active-bg: var(--cp-card); --bs-nav-tabs-link-active-color: var(--cp-ink); --bs-nav-tabs-link-active-border-color: var(--cp-line); --bs-nav-tabs-link-hover-border-color: var(--cp-line); }
@@ -745,6 +760,8 @@
       }
       html.cp-on.cp-dark {
         .btn-close { filter: invert(1) grayscale(1) brightness(2); }
+        .fp-pathbar .fp-path-folder { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23e2b27c' d='M0 2h4.5l1.5 1.5h6V11H0z'/%3E%3C/svg%3E"); }
+        .assignfeedback_editpdf_widget .pageheader { ${LIGHT} color: var(--cp-ink); }   /* its tool icons are dark, so the bar stays light */
         img.texrender, img.equation, .filter_mathjaxloader_equation img { background: #f4e9da; border-radius: 4px; }
         /* colours typed into the page by a teacher: fixInlineColours() marks the ones that would be hard to read */
         .cp-recolour { color: var(--cp-dc) !important; }

@@ -7,28 +7,28 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 ## Features
 
 **Makeover**
-- Colorful course cards on Dashboard and My courses, with subject icons and category filters
-- Pill-style top navigation
-- Dark mode (on by default, toggle with the button in the bottom-right corner, remembered between visits)
-- Soft animated background
+- Beige and brown look, in light and dark (dark is on by default; switch with the button in the bottom-right corner, remembered between visits)
+- Course cards on Dashboard and My courses with a photo or pattern for each subject in matching brown, and category filters
+- Cards and buttons lift when you point at them, with a shadow in light mode and a white glow in dark mode
 
 **Course pages**
-- Hero banner with the course name, number of weeks, items, and upcoming deadlines
-- Color-coded week sections and activity cards with emoji icons
-- Live countdown chips next to due dates (🔥 less than a day, ⏰ soon, 📅 this week, and so on)
-- Submission status on assignments (✅ Done, 📝 Draft, ⚠️ Not submitted)
+- Banner with the course photo, name, number of weeks, items, and deadlines ahead
+- The current week stands out, and activities have emoji icons
+- Time left next to due dates (gold when it’s less than a day)
+- Submission status on assignments (Submitted, Draft, Not submitted)
 - Zoom control, remembered between visits
 
 **Assignment pages**
 - A clear banner showing whether you have submitted, with file count and submission time
 
 **Deadline panel**
-- A ⏰ button next to the notification bell lists every pending assignment across all your courses, sorted by due date
-- Opens automatically on My courses
-- Press 🔄 to check again
+- A clock button next to the notification bell lists every pending assignment across all your courses, grouped by day
+- A two-week calendar strip shows which days are busy; click a day to jump to its work
+- Opens by itself on My courses when something is overdue or due within three days
+- Use the refresh button to check again
 
 **Auto login**
-- Logs you back in when your session expires, using the login you typed last time (see [Privacy](#privacy))
+- Asks after you log in whether to save your login. If you say yes, it logs you back in when your session expires (see [Privacy](#privacy))
 - Pauses when you log out yourself, until you log in again
 
 **Pop-up alerts on any website**
@@ -52,8 +52,9 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 - By default, the script talks only to `e-learning.msa.edu.eg`. There is no tracking.
 - **Phone alerts are off unless you turn them on.** When they are on, the title, course, due time and link of each alert are sent through [ntfy.sh](https://ntfy.sh), a free notification service that is not part of MSA. Your login and the message text are never sent. Anyone who has your channel name can read your alerts, so keep it private.
 - It runs on all websites only so it can show pop-up alerts wherever you are. On sites other than e-learning, it adds the pop-up box and nothing else.
-- **Your password is saved if you use auto login.** When you log in on the e-learning login page, the script saves your username and password so it can log you in again when your session expires. They are stored **unencrypted** in your userscript manager's storage on your own device, and are sent only to `e-learning.msa.edu.eg`. Don't use the script on a shared computer.
-- To delete the saved login, use **Forget saved login** or **Reset** in the userscript manager's menu. The script saves it again the next time you log in on the login page.
+- **Your password is saved only if you say yes.** After you log in, the script asks whether to save your login. If you choose **Save login**, your username and password are stored **unencrypted** in your userscript manager's storage on your own device, and are sent only to `e-learning.msa.edu.eg`. What you typed is kept there for up to 10 minutes while the question waits for an answer, then removed the next time you open e-learning. Say no on a shared computer.
+- To delete the saved login, use **Forget saved login** or **Reset** in the userscript manager's menu.
+- The course photos are downloaded from this GitHub repository by your userscript manager when the script is installed or updated.
 - Your course list, seen announcements, and settings are saved locally in your browser and userscript manager.
 - To check whether you submitted an assignment, it opens the assignment pages in the background (the same request your browser makes when you click them).
 
@@ -62,7 +63,7 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 Open your userscript manager's menu on any page to find:
 - **Check now**: run the notification check immediately
 - **Send test notification**: preview how a pop-up looks
-- **Set / change saved e-learning login**: save or update the login used by auto login
+- **Set / change saved e-learning login**: save or update the login used by auto login (only on the e-learning site, with the password hidden as you type)
 - **Forget saved login**: delete the saved username and password
 - **Phone alerts: turn on / show channel name**, **send a test**, **turn off**: manage alerts on your phone
 - **Reset (forget everything)**: clear remembered courses, seen notifications, and the saved login, and turn off phone alerts

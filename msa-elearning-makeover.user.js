@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.0
+// @version      8.1
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -776,10 +776,10 @@
       /* a course without a photo gets its subject's own colours and pattern */
       .cp-pat.cp-head::before, .cp-pat .cp-hero-art::before { transition: background-position 1.6s ease, transform 1.6s ease; background: var(--pat) 0 0 / 130px 130px repeat, linear-gradient(135deg, var(--p1), var(--p2)); }
       .cp-photo.cp-head::before, .cp-photo .cp-hero-art::before { background: var(--photo) 50% var(--py, 50%) / cover no-repeat; }
-      /* photos and patterns are shown in the theme's brown */
+      /* photos and patterns are shown in the theme's brown; a card's own colours come through on hover */
       .cp-head, .cp-hero-art { isolation: isolate; }
       .cp-head::after, .cp-hero-art::after {
-        content: ''; position: absolute; inset: 0; background: #8a5630; mix-blend-mode: color; pointer-events: none;
+        content: ''; position: absolute; inset: 0; background: #8a5630; mix-blend-mode: color; pointer-events: none; transition: opacity .5s ease;
       }
       .cp-card .card-body { padding: 12px 14px 14px !important; flex: 1; }
       .cp-card .coursename, .cp-card a.aalink {
@@ -1015,6 +1015,7 @@
       }
       @media (hover: hover) {
         .cp-card:hover { z-index: 2; translate: 0 -6px; border-color: var(--cp-mark-near) !important; box-shadow: var(--cp-lift) !important; }
+        .cp-card:hover .cp-head::after { opacity: 0; }
         .cp-card:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }       /* fills the gap under a lifted card, so it does not flicker at the edge */
         .cp-pat.cp-head:hover::before, .cp-card:hover .cp-pat.cp-head::before, .cp-hero.cp-pat:hover .cp-hero-art::before { background-position: 46px 24px, 0 0; }
         .cp-card:hover .cp-photo.cp-head::before, .cp-hero.cp-photo:hover .cp-hero-art::before { transform: scale(1.08); background-position: 75% var(--py, 50%); }

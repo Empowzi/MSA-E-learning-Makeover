@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.5
+// @version      8.6
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -851,6 +851,22 @@
         cursor: pointer; background: var(--cp-card); color: var(--cp-ink); font-size: 21px; line-height: 1; box-shadow: 0 6px 18px rgba(var(--cp-shadow), .35);
       }
       #cp-theme-btn:hover { background: var(--cp-raise); }
+      /* the site's own round buttons use the same corner: stack them above the theme button */
+      html.cp-on .scrollUp {
+        right: 18px; bottom: 74px; box-sizing: border-box; width: 46px; height: 46px; line-height: 1; font-size: 21px; border: 1px solid var(--cp-line);
+        background: var(--cp-card); color: var(--cp-ink); box-shadow: 0 6px 18px rgba(var(--cp-shadow), .35);
+      }
+      /* its arrow is drawn here: the site's icon font can fail and leave an empty box */
+      html.cp-on .scrollUp::before {
+        content: '' !important; display: block; width: 20px; height: 20px; background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      html.cp-on body.scrolled .scrollUp { transition: visibility 0s, opacity .7s ease .1s, scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease; }
+      @media (hover: hover) { html.cp-on .scrollUp:hover { background: var(--cp-raise); scale: 1.05; box-shadow: var(--cp-pop); } }
+      html.cp-on .scrollUp:active { scale: .98; }
+      html.cp-on body:not(.hasstickyfooter) .btn-footer-popover { bottom: 74px; }
+      html.cp-on body:has(.btn-footer-popover) .scrollUp { bottom: 130px; }
+      @media (prefers-reduced-motion: reduce) { html.cp-on body .scrollUp { scale: none !important; transition: none !important; } }
 
       /* ================= COURSE PAGE: safety reset (no card grid inside a course) ================= */
       body.path-course-view .cp-grid, body.path-mod .cp-grid,
@@ -1101,8 +1117,34 @@
       }
       @media (prefers-reduced-motion: reduce) { .cp-home-photo::before, .cp-home-photo::after, .cp-home-link, .cp-home-icon { transition: none !important; transform: none !important; translate: none !important; } }
 
+      /* ================= HIDE THE TOP BAR ================= */
+      :is(#navbarhy, nav.navbar.fixed-top:not(#navbarhy *)) { transition: translate .28s cubic-bezier(.2,.8,.3,1), margin-bottom .28s cubic-bezier(.2,.8,.3,1), visibility 0s; }
+      #page.drawers { transition: all .2s, margin-top .28s cubic-bezier(.2,.8,.3,1); }
+      html.cp-on body > button#cp-bar-btn {
+        position: fixed; top: calc(var(--cp-bar-h, 70px) - 1px); left: calc(50% - 22px); z-index: 1029; display: grid; place-items: center; width: 44px; height: 16px; padding: 0;
+        border: 1px solid var(--cp-line); border-top: 0; border-radius: 0 0 9px 9px; background: var(--cp-card); color: var(--cp-soft); cursor: pointer; transform-origin: top;
+        transition: top .28s cubic-bezier(.2,.8,.3,1), scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease, color .15s ease;
+      }
+      html.cp-on body > button#cp-bar-btn:hover { background: var(--cp-raise); color: var(--cp-ink); }
+      #cp-bar-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate .28s ease; }
+      #cp-bar-btn::after { content: ''; position: absolute; inset: 0 -8px -10px; }      /* easier to hit than it looks */
+      html.cp-nobar {
+        :is(#navbarhy, nav.navbar.fixed-top:not(#navbarhy *)) { translate: 0 -110%; visibility: hidden; transition-delay: 0s, 0s, .28s; }
+        body.cp-has-home #navbarhy { margin-bottom: -64px; }
+        #page, #page.drawers { margin-top: 0 !important; }
+        /* the site leaves 70px for the bar in these places too */
+        .drawer-left, .drawer-right, [data-region="right-hand-drawer"].drawer { top: 0 !important; height: 100vh !important; }
+        .hasstickyfooter :is(.drawer-left, .drawer-right) { height: calc(100vh - 80px) !important; }
+        &.cp-on .gradingtable thead tr, &.cp-on .gradeparent tr.heading { top: 0 !important; }
+        .cp-alert { top: 28px; }
+        &.cp-on body > button#cp-bar-btn { top: 0; }
+        #cp-bar-btn svg { rotate: 180deg; }
+      }
+      @media print { #cp-bar-btn { display: none !important; } }
+      @media (prefers-reduced-motion: reduce) { #navbarhy, nav.navbar.fixed-top, #page.drawers, #cp-bar-btn, #cp-bar-btn svg { transition: none !important; } }
+
       /* ================= KEYBOARD AND TOUCH ================= */
-      html.cp-on :is(.cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-card a, .cp-hero a, .primary-navigation .nav-link, #navbarhy .nav-link):focus-visible {
+      html.cp-on :is(.cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-card a, .cp-hero a, .primary-navigation .nav-link, #navbarhy .nav-link):focus-visible {
         outline: 3px solid var(--cp-brand) !important; outline-offset: 2px; box-shadow: none;
       }
       /* fingers need bigger targets than a mouse */
@@ -1114,7 +1156,7 @@
 
       /* ================= HOVER ================= */
       .cp-alert .cp-al-foot button { --cp-grow: 1.015; }
-      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
+      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
         transition: scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
       }
       @media (hover: hover) {
@@ -1123,17 +1165,17 @@
         .cp-card:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }       /* fills the gap under a lifted card, so it does not flicker at the edge */
         .cp-pat.cp-head:hover::before, .cp-card:hover .cp-pat.cp-head::before, .cp-hero.cp-pat:hover .cp-hero-art::before { background-position: 46px 24px, 0 0; }
         .cp-card:hover .cp-photo.cp-head::before, .cp-hero.cp-photo:hover .cp-hero-art::before { transform: scale(1.08); background-position: 75% var(--py, 50%); }
-        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
+        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
           scale: var(--cp-grow, 1.05); box-shadow: var(--cp-pop);
         }
         html.cp-on .navbar .popover-region-toggle:hover, html.cp-on .btn.icons-collapse-expand:hover { scale: 1.1; }
       }
-      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
+      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
 
       @media (max-width: 620px) { .cp-hero { flex-direction: column-reverse; } .cp-hero-art { flex: none; height: 120px; min-height: 0; } }
       @media (prefers-reduced-motion: reduce) {
         .cp-hero, .cp-alert, .cp-banner { animation: none !important; }
-        .cp-card, .cp-head::before, .cp-head::after, .cp-hero-art::before, .cp-hero-art::after, .btn, .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button { translate: none !important; scale: none !important; transform: none !important; transition: none !important; }
+        .cp-card, .cp-head::before, .cp-head::after, .cp-hero-art::before, .cp-hero-art::after, .btn, .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button { translate: none !important; scale: none !important; transform: none !important; transition: none !important; }
       }
     `;
   }
@@ -1143,6 +1185,7 @@
     const root = document.documentElement;
     root.classList.add('cp-on');
     root.classList.toggle('cp-dark', dark);
+    try { root.classList.toggle('cp-nobar', localStorage.getItem('cp-bar-hidden') === '1'); } catch (e) { /* ignore */ }
     root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
     let st = document.getElementById('cp-style');
     if (!st) { st = document.createElement('style'); st.id = 'cp-style'; st.textContent = uiCss(); }
@@ -1151,7 +1194,7 @@
   function unpaintTheme() {
     const st = document.getElementById('cp-style');
     if (st) st.remove();
-    document.documentElement.classList.remove('cp-on', 'cp-dark');
+    document.documentElement.classList.remove('cp-on', 'cp-dark', 'cp-nobar');
     document.documentElement.removeAttribute('data-bs-theme');
   }
 
@@ -2765,11 +2808,40 @@
       try { buildHome(); } catch (e) { body.classList.add('cp-home-off'); LOG('home page left as it is:', e.message); }
     }
 
+    /* ---------- hide the top bar for a full page (remembered): one small tab on its lower edge, which stays when the bar is gone ---------- */
+    function mountBarBtn() {
+      const bar = document.querySelector('#navbarhy, nav.navbar.fixed-top');
+      if (!bar) { root.classList.remove('cp-nobar'); return; }             // a page without a bar has nothing to hide or bring back
+      let b = document.getElementById('cp-bar-btn');
+      const label = () => {
+        const text = root.classList.contains('cp-nobar') ? 'Show top bar' : 'Hide top bar';
+        b.title = text;
+        b.setAttribute('aria-label', text);
+      };
+      if (!b) {
+        b = el('button');
+        b.id = 'cp-bar-btn';
+        b.type = 'button';
+        b.append(icon('M6 15l6-6 6 6'));
+        b.onclick = () => {
+          const hidden = root.classList.toggle('cp-nobar');
+          try { localStorage.setItem('cp-bar-hidden', hidden ? '1' : '0'); } catch (e) { /* ignore */ }
+          label();
+        };
+        label();
+        body.prepend(b);
+        window.addEventListener('resize', mountBarBtn);
+      }
+      const h = bar.offsetHeight + 'px';
+      if (h !== '0px' && root.style.getPropertyValue('--cp-bar-h') !== h) root.style.setProperty('--cp-bar-h', h);
+    }
+
     const run = () => {
       hideMore();
       fixInlineColours();
       if (enableCards) { enhance(); saveCourses(); }
       mountAlertBtn();
+      mountBarBtn();
       if (isCourse) { enhanceCourse(); stripPhotos(); }
       if (isAssign) enhanceAssign();
       // on My courses / Dashboard: once the cards have loaded, open the deadline panel automatically (one time)
@@ -2791,7 +2863,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v8.5 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v8.6 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================

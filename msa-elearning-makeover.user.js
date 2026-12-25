@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.3
+// @version      8.4
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -1026,9 +1026,79 @@
       }
       .cp-al-badge.show { display: block; }
 
+      /* ================= HOME PAGE ================= */
+      /* the original sections are read by buildHome() and replaced; if that fails they stay */
+      body#page-site-index:not(.cp-home-off) :is(#navnarhy_top, #slider1, #block01, #block02, #block20) { display: none !important; }
+      body.cp-has-home #navbarhy { position: sticky !important; top: 0 !important; width: 100% !important; z-index: 1030; }
+      body.cp-has-home #navbarhy > nav.navbar { position: static !important; min-height: 64px; padding: 6px 0 !important; border-width: 0 0 1px !important; border-style: solid !important; box-shadow: none !important; }
+      .cp-home-logo { display: flex; flex: none; margin-right: 18px; } .cp-home-logo img { height: 46px; width: auto; }
+      body.cp-has-home #navbarhy .nav-link { display: inline-flex; align-items: center; padding: 6px 13px !important; margin: 0 2px; border-radius: 9px; font-size: .95rem !important; font-weight: 600 !important; line-height: 1.4; }
+      body.cp-has-home #navbarhy .nav-link:hover { background: var(--cp-raise); }
+
+      .cp-home { display: block; width: min(1180px, 100% - 48px); margin: 24px auto 0; color: var(--cp-ink); font-family: ${FONT}; }
+      .cp-home h1, .cp-home h2 { margin: 0; color: var(--cp-ink); font-weight: 700; letter-spacing: -.01em; }
+      .cp-home h1 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem); line-height: 1.2; }
+      .cp-home h2 { font-size: 1.3rem; line-height: 1.3; }
+      .cp-home ul { list-style: none; margin: 0; padding: 0; }
+      .cp-home p { margin: 0; color: var(--cp-soft); }
+
+      /* real campus photos: own colours, only dimmed a little */
+      .cp-home-photo { position: relative; height: clamp(190px, 27vw, 340px); overflow: hidden; border-radius: 18px; }
+      .cp-home-photo::before, .cp-home-photo::after { content: ''; position: absolute; inset: 0; }
+      .cp-home-photo::before { background: var(--campus) 50% 58% / cover no-repeat; transition: transform 1.6s ease; }
+      .cp-home-photo::after { background: #1a0f08; opacity: .2; transition: opacity .5s ease; }
+      html.cp-dark .cp-home-photo::after { opacity: .38; }
+      .cp-home-desk {
+        position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: center;
+        padding: 24px 28px 26px; border: 1px solid var(--cp-line); border-radius: 18px; background: var(--cp-card);
+      }
+      /* photo and greeting are one card: same width, nothing covers the photo */
+      .cp-home-photo:not(:last-child) { border-radius: 18px 18px 0 0; } .cp-home-photo + .cp-home-desk { border-top: 0; border-radius: 0 0 18px 18px; }
+      .cp-home-hello p { margin-top: 4px; }
+      .cp-home-search { display: flex; gap: 8px; margin: 0; } .cp-home-search .form-control { flex: 1; min-width: 0; height: 44px; border-radius: 9px; background: var(--cp-raise); }
+      .cp-home-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+      .cp-home .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 9px; font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+      .cp-home .btn-sm { min-height: 36px; padding: 5px 13px; font-size: .88rem; }
+
+      .cp-home-sec { margin-top: 44px; }
+      .cp-home-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+      .cp-home #cp-chips { display: none; }                                    /* the filters belong to My courses */
+      .cp-home .cp-grid { padding-bottom: 0 !important; }
+
+      .cp-home-links { display: grid !important; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px !important; }
+      .cp-home-link {
+        display: flex; align-items: center; gap: 16px; height: 100%; padding: 16px 18px; border: 1px solid var(--cp-line); border-radius: 14px;
+        background: var(--cp-card); color: var(--cp-ink) !important; text-decoration: none !important;
+        transition: translate .28s cubic-bezier(.2,.8,.3,1), box-shadow .28s ease, border-color .28s ease;
+      }
+      .cp-home-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: var(--cp-near-bg); color: var(--cp-brand); transition: background-color .28s ease, color .28s ease; }
+      .cp-home-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .cp-home-text { min-width: 0; } .cp-home-text strong { display: block; font-size: 1.02rem; line-height: 1.35; }
+      .cp-home-text span { display: block; margin-top: 2px; font-size: .9rem; line-height: 1.45; color: var(--cp-soft); }
+
+      .cp-home-foot { margin-top: 56px; padding: 30px 0 96px; border-top: 1px solid var(--cp-line); font-size: .92rem; line-height: 1.55; }
+      .cp-home-cols { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr; gap: 28px 40px; }
+      .cp-home-foot h2 { margin-bottom: 10px; font-size: 1rem; } .cp-home-foot li { padding: 3px 0; color: var(--cp-soft); }
+      .cp-home-foot a { color: var(--cp-link); text-decoration: none; } .cp-home-foot a:hover { text-decoration: underline; }
+      .cp-home-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 26px; padding-right: 64px; font-size: .86rem; }
+      .cp-home-base ul { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+      .cp-home a:focus-visible, .cp-home .btn:focus-visible { outline: 3px solid var(--cp-brand); outline-offset: 2px; }
+      @media (max-width: 767px) {
+        .cp-home { width: calc(100% - 28px); margin-top: 14px; }
+        .cp-home-desk { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+        .cp-home-acts .btn { flex: 1 1 100%; } .cp-home-links, .cp-home-cols { grid-template-columns: minmax(0, 1fr); }
+        .cp-home-logo { margin-right: auto; } .cp-home-logo img { height: 36px; }
+      }
+      @media (hover: hover) {
+        .cp-home-photo:hover::before { transform: scale(1.05); } .cp-home-photo:hover::after { opacity: 0; }
+        .cp-home-link:hover { translate: 0 -5px; border-color: var(--cp-mark-near); box-shadow: var(--cp-lift); }
+        .cp-home-link:hover .cp-home-icon { background: var(--cp-brand); color: var(--cp-on-brand); }
+      }
+      @media (prefers-reduced-motion: reduce) { .cp-home-photo::before, .cp-home-photo::after, .cp-home-link, .cp-home-icon { transition: none !important; transform: none !important; translate: none !important; } }
+
       /* ================= HOVER ================= */
       .cp-alert .cp-al-foot button { --cp-grow: 1.015; }
-      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
+      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
         transition: scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
       }
       @media (hover: hover) {
@@ -1037,12 +1107,12 @@
         .cp-card:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }       /* fills the gap under a lifted card, so it does not flicker at the edge */
         .cp-pat.cp-head:hover::before, .cp-card:hover .cp-pat.cp-head::before, .cp-hero.cp-pat:hover .cp-hero-art::before { background-position: 46px 24px, 0 0; }
         .cp-card:hover .cp-photo.cp-head::before, .cp-hero.cp-photo:hover .cp-hero-art::before { transform: scale(1.08); background-position: 75% var(--py, 50%); }
-        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
+        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
           scale: var(--cp-grow, 1.05); box-shadow: var(--cp-pop);
         }
         html.cp-on .navbar .popover-region-toggle:hover, html.cp-on .btn.icons-collapse-expand:hover { scale: 1.1; }
       }
-      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
+      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
 
       @media (max-width: 620px) { .cp-hero { flex-direction: column-reverse; } .cp-hero-art { flex: none; height: 120px; min-height: 0; } }
       @media (prefers-reduced-motion: reduce) {
@@ -1957,9 +2027,9 @@
     const COURSES_KEY = 'cp-courses';
     let autoDone = false, autoT, scanning = false, lastScan = null;     // lastScan = { t, todo }
 
-    // course list: live cards when visible, otherwise the list remembered from My courses
+    // course list: live cards when visible, otherwise the list remembered from Home or My courses
     function liveCourses() {
-      if (!isMyCourses) return [];                                       // the catalogue also lists courses you are not in
+      if (!isMyCourses && !document.querySelector('.cp-home-courses')) return [];                                       // the catalogue also lists courses you are not in
       return [...document.querySelectorAll('.cp-card')].map((c) => {
         const l = getLink(c);
         return l && { subject: l.title || getName(l), href: l.href || (l.closest('a') || {}).href };
@@ -2247,7 +2317,7 @@
 
       say('Getting your courses…');
       const courses = await scanCourses();
-      if (!courses.length) { say('Your course list isn’t saved yet.', 'Open My courses once, then scan again.'); return; }
+      if (!courses.length) { say('Your course list isn’t saved yet.', 'Open Home or My courses once, then scan again.'); return; }
       const items = [], failed = [];
       let done = 0, out = false;
       say(`Checked 0 of ${courses.length} courses…`);
@@ -2450,6 +2520,180 @@
       });
     }
 
+    /* =====================================================
+       HOME PAGE: one calm page built from what the site's own home page contains
+       (campus photo, your courses, the MSA links, contact details)
+    ===================================================== */
+    const isHome = /^page-site-index/.test(body.id);
+    // "FIND MSA STUDENT MAIL" -> "Find MSA student mail"
+    const calmCase = (s) => {
+      const t = s.replace(/\s+/g, ' ').replace(/\s*:\s*$/, '').trim().toLowerCase().replace(/\b(msa|faq|oct|it)\b/g, (x) => x.toUpperCase());
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    };
+    const HOME_ICONS = [
+      [/mail/i, 'M3 6h18v12H3zM3 7l9 7 9-7'],
+      [/safety|sheet|lab/i, 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'],
+      [/rule|regulation/i, 'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3'],
+      [/zone|portal|student/i, 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'],
+      [/./, 'M10 14l10-10M14 4h6v6M18 14v6H4V6h6'],
+    ];
+    // your first name, from the user menu ("260195 Firstname ...")
+    function firstName() {
+      const u = document.querySelector('#usernavigation .usermenu, #usernavigation [data-region="usermenu"], #usernavigation');
+      const n = u && u.querySelector('[role="img"][aria-label], .userinitials[title], img.userpicture[title], img.userpicture[alt], [role="img"][title]');
+      const t = n ? n.getAttribute('aria-label') || n.getAttribute('title') || n.getAttribute('alt') || '' : '';
+      return (t.replace(/^[\s\d]+/, '').split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '');
+    }
+
+    function buildHome() {
+      const photos = [...document.querySelectorAll('#slider1 .carousel-item img')].map((i) => i.src).filter(Boolean);
+      const boxes = [...document.querySelectorAll('#block02 .single-icon-box')];
+      if (!photos.length && !boxes.length) throw new Error('home page looks different');
+      const home = el('main', 'cp-home');
+      home.id = 'cp-home';
+      const link = (href, text, cls) => { const a = el('a', cls, text); a.href = href; return a; };
+      const guest = body.classList.contains('notloggedin');
+
+      /* ---------- campus photo with the greeting panel on its lower edge ---------- */
+      const hero = el('section', 'cp-home-hero');
+      if (photos.length) {
+        const pic = el('div', 'cp-home-photo');
+        // the first four are wide campus views; a different one each day instead of a moving slideshow
+        const wide = photos.slice(0, 4);
+        pic.style.setProperty('--campus', `url("${wide[Math.floor(Date.now() / 864e5) % wide.length]}")`);
+        pic.setAttribute('role', 'img');
+        pic.setAttribute('aria-label', 'MSA University campus');
+        hero.append(pic);
+      }
+      const desk = el('div', 'cp-home-desk');
+      const hello = el('div', 'cp-home-hello');
+      const hr = new Date().getHours(), name = guest ? '' : firstName();
+      const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+      hello.append(
+        el('h1', '', guest ? 'Welcome to MSA E-Learning' : part + (name ? ', ' + name : '')),
+        el('p', '', guest ? 'Log in to see your courses and deadlines.' : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
+      );
+      const find = el('form', 'cp-home-search');
+      find.action = '/course/search.php';
+      find.setAttribute('role', 'search');
+      const q = el('input', 'form-control');
+      q.type = 'search'; q.name = 'q'; q.placeholder = 'Search all courses'; q.setAttribute('aria-label', 'Search all courses');
+      const go = el('button', 'btn btn-secondary', 'Search');
+      go.type = 'submit';
+      find.append(q, go);
+      const acts = el('div', 'cp-home-acts');
+      const act = (text, cls, fn) => { const b = el('button', 'btn ' + cls, text); b.type = 'button'; b.onclick = fn; return b; };
+      if (guest) acts.append(link('/login/index.php', 'Log in', 'btn btn-primary'));
+      else {
+        acts.append(
+          act('See my deadlines', 'btn-primary', () => { if (!alertPanel()) openAlert(false); }),
+          act('Find work I haven’t submitted', 'btn-secondary', () => openScan())
+        );
+      }
+      const guide = [...document.querySelectorAll('#navbarhy .nav-link')].find((a) => /guide/i.test(a.textContent));
+      if (guide) acts.append(link(guide.href, 'E-Learning guide', 'btn btn-secondary'));
+      desk.append(hello, find, acts);
+      hero.append(desk);
+      home.append(hero);
+
+      /* ---------- your courses: the theme keeps this list in a window that never opens ---------- */
+      const list = document.querySelector('#frontpage-course-list');
+      const mine = list ? [...list.querySelectorAll('.coursebox .coursename a[href*="course/view.php"]')] : [];
+      if (mine.length) {
+        const sec = el('section', 'cp-home-sec');
+        const top = el('div', 'cp-home-top');
+        top.append(el('h2', '', 'Your courses'), link('/course/index.php', 'All courses', 'btn btn-secondary btn-sm'));
+        const grid = el('div', 'cp-home-courses');
+        mine.forEach((a) => {
+          const card = el('div', 'card course-card'), cbody = el('div', 'card-body');
+          card.dataset.region = 'course-content';
+          cbody.append(link(a.href, a.textContent.trim(), 'aalink coursename'));
+          card.append(cbody);
+          grid.append(card);
+        });
+        sec.append(top, grid);
+        home.append(sec);
+        list.remove();                                                   // so the same course is not listed twice
+      }
+
+      /* ---------- the MSA links ---------- */
+      const items = boxes.map((b) => ({
+        name: calmCase((b.querySelector('.iconbox-content-heading') || {}).textContent || ''),
+        text: ((b.querySelector('.iconbox-content-body p') || {}).textContent || '').replace(/\s+/g, ' ').trim()
+          .replace(/\b[A-Z]{4,}\b/g, (w) => w.toLowerCase()),
+        href: (b.querySelector('a.hybtn, a[href]') || {}).href,
+      })).filter((x) => x.name && x.href);
+      if (items.length) {
+        const sec = el('section', 'cp-home-sec');
+        sec.append(el('h2', '', 'MSA services'));
+        const ul = el('ul', 'cp-home-links');
+        items.forEach((x) => {
+          const a = link(x.href, null, 'cp-home-link'), t = el('span', 'cp-home-text');
+          t.append(el('strong', '', x.name), el('span', '', x.text));
+          const ic = el('span', 'cp-home-icon');
+          ic.append(icon(HOME_ICONS.find(([re]) => re.test(x.name))[1]));
+          a.append(ic, t);
+          const li = el('li');
+          li.append(a);
+          ul.append(li);
+        });
+        sec.append(ul);
+        home.append(sec);
+      }
+
+      /* ---------- contact details and links ---------- */
+      const foot = el('footer', 'cp-home-foot');
+      const cols = el('div', 'cp-home-cols');
+      const about = el('div');
+      const site = document.querySelector('#block20 .footer-site-name'), addr = document.querySelector('#block20 .footer-dec');
+      about.append(el('h2', '', site ? site.textContent.replace(/\s+/g, ' ').trim().replace(/CAMPUS/, 'campus').replace(/6TH OCT\./, '6th October') : 'MSA University'));
+      if (addr) about.append(el('p', '', addr.textContent.replace(/\s*Hotline[\s\S]*$/i, '').replace(/\s+/g, ' ').trim()));
+      cols.append(about);
+      document.querySelectorAll('#block20 .footer-widget').forEach((w) => {
+        const menu = w.querySelector('.footer-menu'), h = w.querySelector('h6');
+        if (!menu || !h) return;
+        const c = el('div'), ul = el('ul');
+        menu.querySelectorAll('a').forEach((a) => {
+          const t = a.textContent.replace(/\s+/g, ' ').trim(), m = t.match(/^([^:]+):\s*(.+)$/), li = el('li');
+          const mail = m && /@/.test(m[2]), tel = m && /line/i.test(m[1]);
+          if (mail) li.append(m[1] + ': ', link('mailto:' + m[2], m[2]));                         // these were dead links
+          else if (tel) { li.append(m[1] + ': '); m[2].split(/\s*\/\s*/).forEach((n, i) => { if (i) li.append(' / '); li.append(link('tel:' + n.replace(/[^\d+]/g, ''), n)); }); }
+          else if (m) li.append(t);
+          else li.append(link(a.href, calmCase(t)));
+          ul.append(li);
+        });
+        c.append(el('h2', '', calmCase(h.textContent)), ul);
+        cols.append(c);
+      });
+      const base = el('div', 'cp-home-base'), soc = el('ul');
+      const SITES = { 'facebook.com': 'Facebook', 'x.com': 'X', 'twitter.com': 'X', 'linkedin.com': 'LinkedIn', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube' };
+      document.querySelectorAll('.social-links a[href^="http"]').forEach((a) => {
+        const label = SITES[new URL(a.href).hostname.replace(/^www\./, '')];
+        if (label) { const li = el('li'); li.append(link(a.href, label)); soc.append(li); }
+      });
+      const copy = document.querySelector('.copyright-area .small');
+      base.append(soc);
+      if (copy) base.append(el('p', '', copy.textContent.replace(/\s+/g, ' ').trim()));
+      foot.append(cols, base);
+      home.append(foot);
+
+      /* ---------- one header instead of two ---------- */
+      const logo = document.querySelector('#navnarhy_top img.logo'), bar = document.querySelector('#navbarhy .container-fluid');
+      if (logo && bar) {
+        const a = link('/?redirect=0', null, 'cp-home-logo'), i = el('img');
+        i.src = logo.src; i.alt = 'MSA University';
+        a.append(i);
+        const burger = bar.querySelector('.navbar-toggler');
+        if (burger) burger.after(a); else bar.prepend(a);
+      }
+      const first = document.querySelector('#slider1, #block01, #block02');
+      first.parentElement.insertBefore(home, first);
+      body.classList.add('cp-has-home');
+    }
+    if (isHome) {
+      try { buildHome(); } catch (e) { body.classList.add('cp-home-off'); LOG('home page left as it is:', e.message); }
+    }
+
     const run = () => {
       hideMore();
       fixInlineColours();
@@ -2472,7 +2716,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v8.0 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v8.4 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================

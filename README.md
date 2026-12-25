@@ -8,6 +8,8 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 
 **Makeover**
 - Beige and brown look, in light and dark (dark is on by default; switch with the button in the bottom-right corner, remembered between visits)
+- A redesigned home page: campus photo, greeting with your next deadline, course search, your courses, MSA services and contact details
+- A small tab under the top bar hides it for a full page, and brings it back
 - Course cards on Dashboard and My courses with a photo or pattern for each subject in matching brown, and category filters
 - Cards and buttons lift when you point at them, with a shadow in light mode and a white glow in dark mode, and the course photo fades from brown to its own colours
 

@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.3
+// @version      8.6
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -93,7 +93,7 @@
     --cp-late:#a51f18; --cp-hot:#744900; --cp-ok:#2a5f38; --cp-near:#7a4b2a; --cp-far:#654d3c;
     --cp-late-bg:#b3261e; --cp-hot-bg:#f0b431; --cp-on-hot:#2b1a08; --cp-near-bg:#e2d0b4; --cp-ok-bg:#2f6a3e;
     --cp-bad:#f6ddd5; --cp-warn:#f8e8c0; --cp-good:#e4ebd5;
-    --cp-mark-hot:#d99a0b; --cp-mark-near:#a9713f; --cp-mark-far:#b9a58a; --cp-shadow:74,50,30;
+    --cp-mark-hot:#d99a0b; --cp-mark-near:#a9713f; --cp-mark-far:#b9a58a; --cp-edge:#8f7763; --cp-shadow:74,50,30;
     --cp-lift:0 1px 2px rgba(74,50,30,.22), 0 4px 8px rgba(74,50,30,.18), 0 12px 20px rgba(74,50,30,.24), 0 26px 46px rgba(74,50,30,.36);
     --cp-pop:0 1px 2px rgba(74,50,30,.24), 0 4px 7px rgba(74,50,30,.2), 0 9px 18px rgba(74,50,30,.24);`;
   const DARK = `
@@ -102,7 +102,7 @@
     --cp-late:#ff9d92; --cp-hot:#ffc85c; --cp-ok:#9fd0a6; --cp-near:#dcab74; --cp-far:#c6b09b;
     --cp-late-bg:#bf372d; --cp-hot-bg:#f0b431; --cp-on-hot:#2b1a08; --cp-near-bg:#54402f; --cp-ok-bg:#387547;
     --cp-bad:#4d2620; --cp-warn:#46361a; --cp-good:#2c3a29;
-    --cp-mark-hot:#f0b431; --cp-mark-near:#dcab74; --cp-mark-far:#8f7763; --cp-shadow:0,0,0;
+    --cp-mark-hot:#f0b431; --cp-mark-near:#dcab74; --cp-mark-far:#8f7763; --cp-edge:#8f7763; --cp-shadow:0,0,0;
     --cp-lift:0 0 0 1px rgba(255,255,255,.3), 0 2px 6px rgba(255,255,255,.2), 0 8px 20px rgba(255,255,255,.16), 0 18px 48px rgba(255,255,255,.2);
     --cp-pop:0 0 0 1px rgba(255,255,255,.26), 0 2px 5px rgba(255,255,255,.2), 0 5px 18px rgba(255,255,255,.24);`;
   const DARK_KEY = 'msa_dark';                  // the e-learning site's choice, shared so pop-ups on other sites match it
@@ -706,7 +706,7 @@
         .btn-icon { --bs-btn-color: var(--cp-ink); color: var(--cp-ink); } .btn-icon:hover, .btn-icon:focus { background-color: var(--cp-raise); }
         .btn-close { filter: none; }
         .form-control, .form-select, .custom-select, .input-group-text, textarea, select, input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="search"], input[type="url"] {
-          background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-line);
+          background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-edge);   /* boxes you type in have a clearer edge */
         }
         .form-control:focus, .form-select:focus, .custom-select:focus { background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-brand) 30%, transparent); }
         .form-control:disabled, .form-control[readonly] { background-color: var(--cp-raise); }
@@ -851,6 +851,22 @@
         cursor: pointer; background: var(--cp-card); color: var(--cp-ink); font-size: 21px; line-height: 1; box-shadow: 0 6px 18px rgba(var(--cp-shadow), .35);
       }
       #cp-theme-btn:hover { background: var(--cp-raise); }
+      /* the site's own round buttons use the same corner: stack them above the theme button */
+      html.cp-on .scrollUp {
+        right: 18px; bottom: 74px; box-sizing: border-box; width: 46px; height: 46px; line-height: 1; font-size: 21px; border: 1px solid var(--cp-line);
+        background: var(--cp-card); color: var(--cp-ink); box-shadow: 0 6px 18px rgba(var(--cp-shadow), .35);
+      }
+      /* its arrow is drawn here: the site's icon font can fail and leave an empty box */
+      html.cp-on .scrollUp::before {
+        content: '' !important; display: block; width: 20px; height: 20px; background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      html.cp-on body.scrolled .scrollUp { transition: visibility 0s, opacity .7s ease .1s, scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease; }
+      @media (hover: hover) { html.cp-on .scrollUp:hover { background: var(--cp-raise); scale: 1.05; box-shadow: var(--cp-pop); } }
+      html.cp-on .scrollUp:active { scale: .98; }
+      html.cp-on body:not(.hasstickyfooter) .btn-footer-popover { bottom: 74px; }
+      html.cp-on body:has(.btn-footer-popover) .scrollUp { bottom: 130px; }
+      @media (prefers-reduced-motion: reduce) { html.cp-on body .scrollUp { scale: none !important; transition: none !important; } }
 
       /* ================= COURSE PAGE: safety reset (no card grid inside a course) ================= */
       body.path-course-view .cp-grid, body.path-mod .cp-grid,
@@ -952,7 +968,7 @@
       }
       #cp-zoom button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; font-size: 16px; }
       #cp-zoom button:hover { background: var(--cp-raise); }
-      #cp-zoom span { min-width: 42px; text-align: center; cursor: pointer; }
+      #cp-zoom .cp-zoom-now { width: auto; min-width: 46px; padding: 0 4px; border-radius: 15px; font: inherit; }
       @keyframes cp-pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
       /* ================= DEADLINE PANEL ================= */
@@ -962,7 +978,7 @@
         background: var(--cp-card); color: var(--cp-ink); box-shadow: 0 14px 34px rgba(var(--cp-shadow), .4); animation: cp-pop .4s ease both;
       }
       .cp-alert button { font: inherit; color: inherit; cursor: pointer; }
-      .cp-alert :focus-visible { outline: 2px solid var(--cp-brand) !important; outline-offset: -2px; }
+      .cp-alert:focus { outline: none; } .cp-alert :focus-visible { outline: 2px solid var(--cp-brand) !important; outline-offset: -2px; }
       .cp-alert [data-tone="late"] { --tone: var(--cp-late); }
       .cp-alert [data-tone="hot"]  { --tone: var(--cp-hot);  --mark: var(--cp-mark-hot); }
       .cp-alert [data-tone="near"] { --tone: var(--cp-near); --mark: var(--cp-mark-near); }
@@ -984,7 +1000,7 @@
       .cp-alert button.cp-al-day:hover, .cp-alert .cp-al-day[data-today] { background: var(--cp-raise); }
       .cp-al-day i { display: block; width: 14px; height: 6px; border-radius: 2px; background: var(--mark); }
       .cp-al-day b { font: 600 .92rem/1.1 ${NUM}; }
-      .cp-al-day span { font-size: .7rem; color: var(--cp-soft); }
+      .cp-al-day span { font-size: .75rem; color: var(--cp-soft); }
       div.cp-al-day b { font-weight: 400; color: var(--cp-soft); }
 
       .cp-al-list { flex: 1; min-height: 0; overflow: auto; padding: 2px 8px 10px; scrollbar-width: thin; scrollbar-color: var(--cp-line) transparent; }
@@ -1026,9 +1042,121 @@
       }
       .cp-al-badge.show { display: block; }
 
+      /* ================= HOME PAGE ================= */
+      /* the original sections are read by buildHome() and replaced; if that fails they stay */
+      body#page-site-index:not(.cp-home-off) :is(#navnarhy_top, #slider1, #block01, #block02, #block20) { display: none !important; }
+      body.cp-has-home #navbarhy { position: sticky !important; top: 0 !important; width: 100% !important; z-index: 1030; }
+      body.cp-has-home #navbarhy > nav.navbar { position: static !important; min-height: 64px; padding: 6px 0 !important; border-width: 0 0 1px !important; border-style: solid !important; box-shadow: none !important; }
+      .cp-home-logo { display: flex; flex: none; margin-right: 18px; } .cp-home-logo img { height: 52px; width: auto; }
+      html:not(.cp-dark) .cp-home-logo img { filter: brightness(.7) saturate(1.1); }                 /* pale gold on cream is hard to read */
+      body.cp-has-home #navbarhy .nav-link { display: inline-flex; align-items: center; padding: 6px 13px !important; margin: 0 2px; border-radius: 9px; font-size: .95rem !important; font-weight: 600 !important; line-height: 1.4; }
+      body.cp-has-home #navbarhy .nav-link:hover { background: var(--cp-raise); }
+
+      .cp-home { display: block; width: min(1180px, 100% - 48px); margin: 24px auto 0; color: var(--cp-ink); font-family: ${FONT}; }
+      .cp-home h1, .cp-home h2 { margin: 0; color: var(--cp-ink); font-weight: 700; letter-spacing: -.01em; }
+      .cp-home h1 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem); line-height: 1.2; }
+      .cp-home h2 { font-size: 1.3rem; line-height: 1.3; }
+      .cp-home ul { list-style: none; margin: 0; padding: 0; }
+      .cp-home p { margin: 0; color: var(--cp-soft); }
+
+      /* real campus photos: own colours, only dimmed a little */
+      .cp-home-photo { position: relative; height: clamp(190px, 27vw, 340px); overflow: hidden; border-radius: 18px; }
+      .cp-home-photo::before, .cp-home-photo::after { content: ''; position: absolute; inset: 0; }
+      .cp-home-photo::before { background: var(--campus) 50% 58% / cover no-repeat; transition: transform 1.6s ease; }
+      .cp-home-photo::after { background: #1a0f08; opacity: .2; transition: opacity .5s ease; }
+      html.cp-dark .cp-home-photo::after { opacity: .38; }
+      .cp-home-desk {
+        position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: center;
+        padding: 24px 28px 26px; border: 1px solid var(--cp-line); border-radius: 18px; background: var(--cp-card);
+      }
+      /* photo and greeting are one card: same width, nothing covers the photo */
+      .cp-home-photo:not(:last-child) { border-radius: 18px 18px 0 0; } .cp-home-photo + .cp-home-desk { border-top: 0; border-radius: 0 0 18px 18px; }
+      .cp-home-hello p { margin-top: 4px; } .cp-home-hello .cp-home-next { min-height: 3em; margin-top: 8px; line-height: 1.5; }
+      .cp-home-next a { color: var(--cp-link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+      @media (min-width: 992px) { .cp-home .btn.cp-home-guide { display: none; } }
+      .cp-home-search { display: flex; gap: 8px; margin: 0; } .cp-home-search .form-control { flex: 1; min-width: 0; height: 44px; border-radius: 9px; background: var(--cp-raise); }
+      .cp-home-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+      .cp-home .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 9px; font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+      .cp-home .btn-sm { min-height: 36px; padding: 5px 13px; font-size: .88rem; }
+
+      .cp-home-sec { margin-top: 44px; }
+      .cp-home-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+      .cp-home #cp-chips { display: none; }                                    /* the filters belong to My courses */
+      .cp-home .cp-grid { padding-bottom: 0 !important; }
+
+      .cp-home-links { display: grid !important; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px !important; }
+      .cp-home-link {
+        display: flex; align-items: center; gap: 16px; height: 100%; padding: 16px 18px; border: 1px solid var(--cp-line); border-radius: 14px;
+        background: var(--cp-card); color: var(--cp-ink) !important; text-decoration: none !important;
+        transition: translate .28s cubic-bezier(.2,.8,.3,1), box-shadow .28s ease, border-color .28s ease;
+      }
+      .cp-home-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: var(--cp-near-bg); color: var(--cp-brand); transition: background-color .28s ease, color .28s ease; }
+      .cp-home-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .cp-home-text { min-width: 0; } .cp-home-text strong { display: block; font-size: 1.02rem; line-height: 1.35; }
+      .cp-home-text span { display: block; margin-top: 2px; font-size: .9rem; line-height: 1.45; color: var(--cp-soft); }
+
+      .cp-home-foot { margin-top: 56px; padding: 30px 0 96px; border-top: 1px solid var(--cp-line); font-size: .92rem; line-height: 1.55; }
+      .cp-home-cols { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr; gap: 28px 40px; }
+      .cp-home-foot h2 { margin-bottom: 10px; font-size: 1rem; } .cp-home-foot li { padding: 3px 0; color: var(--cp-soft); }
+      .cp-home-foot a { color: var(--cp-link); text-decoration: none; } .cp-home-foot a:hover { text-decoration: underline; }
+      .cp-home-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 26px; padding-right: 64px; font-size: .86rem; }
+      .cp-home-base ul { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+      .cp-home a:focus-visible, .cp-home .btn:focus-visible { outline: 3px solid var(--cp-brand); outline-offset: 2px; }
+      @media (max-width: 767px) {
+        .cp-home { width: calc(100% - 28px); margin-top: 14px; }
+        .cp-home-desk { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+        .cp-home-acts .btn { flex: 1 1 100%; } .cp-home-links { grid-template-columns: minmax(0, 1fr); }
+        .cp-home-cols { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); gap: 24px 20px; } .cp-home-cols > :first-child { grid-column: 1 / -1; }
+        .cp-home-foot li { padding: 6px 0; overflow-wrap: anywhere; } .cp-home-foot a[href^="tel:"] { white-space: nowrap; }
+        .cp-home-logo { margin-right: auto; } .cp-home-logo img { height: 36px; }
+      }
+      @media (hover: hover) {
+        .cp-home-photo:hover::before { transform: scale(1.05); } .cp-home-photo:hover::after { opacity: 0; }
+        .cp-home-link:hover { translate: 0 -5px; border-color: var(--cp-mark-near); box-shadow: var(--cp-lift); }
+        .cp-home-link:hover .cp-home-icon { background: var(--cp-brand); color: var(--cp-on-brand); }
+      }
+      @media (prefers-reduced-motion: reduce) { .cp-home-photo::before, .cp-home-photo::after, .cp-home-link, .cp-home-icon { transition: none !important; transform: none !important; translate: none !important; } }
+
+      /* ================= HIDE THE TOP BAR ================= */
+      :is(#navbarhy, nav.navbar.fixed-top:not(#navbarhy *)) { transition: translate .28s cubic-bezier(.2,.8,.3,1), margin-bottom .28s cubic-bezier(.2,.8,.3,1), visibility 0s; }
+      #page.drawers { transition: all .2s, margin-top .28s cubic-bezier(.2,.8,.3,1); }
+      html.cp-on body > button#cp-bar-btn {
+        position: fixed; top: calc(var(--cp-bar-h, 70px) - 1px); left: calc(50% - 22px); z-index: 1029; display: grid; place-items: center; width: 44px; height: 16px; padding: 0;
+        border: 1px solid var(--cp-line); border-top: 0; border-radius: 0 0 9px 9px; background: var(--cp-card); color: var(--cp-soft); cursor: pointer; transform-origin: top;
+        transition: top .28s cubic-bezier(.2,.8,.3,1), scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease, color .15s ease;
+      }
+      html.cp-on body > button#cp-bar-btn:hover { background: var(--cp-raise); color: var(--cp-ink); }
+      #cp-bar-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate .28s ease; }
+      #cp-bar-btn::after { content: ''; position: absolute; inset: 0 -8px -10px; }      /* easier to hit than it looks */
+      html.cp-nobar {
+        :is(#navbarhy, nav.navbar.fixed-top:not(#navbarhy *)) { translate: 0 -110%; visibility: hidden; transition-delay: 0s, 0s, .28s; }
+        body.cp-has-home #navbarhy { margin-bottom: -64px; }
+        #page, #page.drawers { margin-top: 0 !important; }
+        /* the site leaves 70px for the bar in these places too */
+        .drawer-left, .drawer-right, [data-region="right-hand-drawer"].drawer { top: 0 !important; height: 100vh !important; }
+        .hasstickyfooter :is(.drawer-left, .drawer-right) { height: calc(100vh - 80px) !important; }
+        &.cp-on .gradingtable thead tr, &.cp-on .gradeparent tr.heading { top: 0 !important; }
+        .cp-alert { top: 28px; }
+        &.cp-on body > button#cp-bar-btn { top: 0; }
+        #cp-bar-btn svg { rotate: 180deg; }
+      }
+      @media print { #cp-bar-btn { display: none !important; } }
+      @media (prefers-reduced-motion: reduce) { #navbarhy, nav.navbar.fixed-top, #page.drawers, #cp-bar-btn, #cp-bar-btn svg { transition: none !important; } }
+
+      /* ================= KEYBOARD AND TOUCH ================= */
+      html.cp-on :is(.cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-card a, .cp-hero a, .primary-navigation .nav-link, #navbarhy .nav-link):focus-visible {
+        outline: 3px solid var(--cp-brand) !important; outline-offset: 2px; box-shadow: none;
+      }
+      /* fingers need bigger targets than a mouse */
+      @media (pointer: coarse) {
+        .cp-chip { min-height: 44px; } #cp-zoom button { min-width: 44px; height: 44px; }
+        .cp-alert .cp-al-tool { width: 44px; height: 44px; } .cp-alert .cp-al-hide { min-height: 44px; padding: 4px 12px; }
+        .cp-home .btn-sm { min-height: 44px; }
+      }
+
       /* ================= HOVER ================= */
       .cp-alert .cp-al-foot button { --cp-grow: 1.015; }
-      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
+      html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button) {
         transition: scale .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
       }
       @media (hover: hover) {
@@ -1037,17 +1165,17 @@
         .cp-card:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }       /* fills the gap under a lifted card, so it does not flicker at the edge */
         .cp-pat.cp-head:hover::before, .cp-card:hover .cp-pat.cp-head::before, .cp-hero.cp-pat:hover .cp-hero-art::before { background-position: 46px 24px, 0 0; }
         .cp-card:hover .cp-photo.cp-head::before, .cp-hero.cp-photo:hover .cp-hero-art::before { transform: scale(1.08); background-position: 75% var(--py, 50%); }
-        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
+        html.cp-on :is(.btn:not(.btn-link, .icons-collapse-expand), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):hover:not(:disabled, .disabled) {
           scale: var(--cp-grow, 1.05); box-shadow: var(--cp-pop);
         }
         html.cp-on .navbar .popover-region-toggle:hover, html.cp-on .btn.icons-collapse-expand:hover { scale: 1.1; }
       }
-      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
+      html.cp-on :is(.btn:not(.btn-link), .primary-navigation .nav-link, .cp-has-home #navbarhy .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button):active:not(:disabled, .disabled) { scale: .98; }
 
       @media (max-width: 620px) { .cp-hero { flex-direction: column-reverse; } .cp-hero-art { flex: none; height: 120px; min-height: 0; } }
       @media (prefers-reduced-motion: reduce) {
         .cp-hero, .cp-alert, .cp-banner { animation: none !important; }
-        .cp-card, .cp-head::before, .cp-head::after, .cp-hero-art::before, .cp-hero-art::after, .btn, .nav-link, .cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button { translate: none !important; scale: none !important; transform: none !important; transition: none !important; }
+        .cp-card, .cp-head::before, .cp-head::after, .cp-hero-art::before, .cp-hero-art::after, .btn, .nav-link, .cp-chip, .cp-alert-btn, #cp-bar-btn, #cp-theme-btn, #cp-zoom button, .cp-alert button { translate: none !important; scale: none !important; transform: none !important; transition: none !important; }
       }
     `;
   }
@@ -1057,6 +1185,7 @@
     const root = document.documentElement;
     root.classList.add('cp-on');
     root.classList.toggle('cp-dark', dark);
+    try { root.classList.toggle('cp-nobar', localStorage.getItem('cp-bar-hidden') === '1'); } catch (e) { /* ignore */ }
     root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
     let st = document.getElementById('cp-style');
     if (!st) { st = document.createElement('style'); st.id = 'cp-style'; st.textContent = uiCss(); }
@@ -1065,7 +1194,7 @@
   function unpaintTheme() {
     const st = document.getElementById('cp-style');
     if (st) st.remove();
-    document.documentElement.classList.remove('cp-on', 'cp-dark');
+    document.documentElement.classList.remove('cp-on', 'cp-dark', 'cp-nobar');
     document.documentElement.removeAttribute('data-bs-theme');
   }
 
@@ -1619,10 +1748,12 @@
         const b = document.createElement('button');
         b.className = 'cp-chip' + (cat === active ? ' active' : '');
         b.dataset.cat = cat;
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(cat === active));
         const n = cat === 'All' ? cards.length : cards.filter((c) => c.dataset.cpCat === cat).length;
         b.textContent = `${cat} (${n})`;
         b.onclick = () => {
-          bar.querySelectorAll('.cp-chip').forEach((x) => x.classList.toggle('active', x === b));
+          bar.querySelectorAll('.cp-chip').forEach((x) => { if (x.id === 'cp-scan-btn') return; x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
           cards.forEach((c) => { if (cat === 'All' || c.dataset.cpCat === cat) c.style.removeProperty('display'); else c.style.setProperty('display', 'none', 'important'); });
         };
         bar.appendChild(b);
@@ -1632,7 +1763,7 @@
       scan.id = 'cp-scan-btn';
       scan.type = 'button';
       scan.textContent = 'Find work I haven’t submitted';
-      scan.onclick = () => openScan();
+      scan.onclick = (e) => openByHand(e, openScan);
       bar.appendChild(scan);
     }
 
@@ -1727,7 +1858,10 @@
         });
         side.append(cr);
       }
-      side.append(el('div', 'cp-hero-title', heroCode ? cleanName(name) : name));
+      const title = el('div', 'cp-hero-title', heroCode ? cleanName(name) : name);
+      title.setAttribute('role', 'heading');                         // Moodle's own heading is hidden, so this is the page title
+      title.setAttribute('aria-level', '1');
+      side.append(title);
 
       const facts = el('div', 'cp-hero-facts');
       const fact = (n, words) => { const f = el('span'); f.append(el('b', '', String(n)), ' ' + words); facts.append(f); };
@@ -1881,7 +2015,9 @@
       b.id = 'cp-banner';
       const txt = el('div');
       txt.append(el('div', 'cp-banner-title', cfg.title), el('div', '', cfg.sub));
-      b.append(el('div', 'cp-banner-icon', cfg.icon), txt);
+      const ic = el('div', 'cp-banner-icon', cfg.icon);
+      ic.setAttribute('aria-hidden', 'true');
+      b.append(ic, txt);
       const h = box.querySelector('h2, h3, h4');
       if (h) h.after(b); else box.prepend(b);
     }
@@ -1934,14 +2070,15 @@
       let zoom = parseFloat(localStorage.getItem(ZK));
       if (!(zoom >= 0.6 && zoom <= 1.3)) zoom = 0.9;
       const pill = el('div'); pill.id = 'cp-zoom';
-      const minus = el('button', '', '−'); minus.title = 'Zoom out';
-      const plus = el('button', '', '+');  plus.title = 'Zoom in';
-      const label = el('span'); label.title = 'Reset to 90%';
+      const zbtn = (text, name) => { const b = el('button', '', text); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); return b; };
+      const minus = zbtn('−', 'Zoom out'), plus = zbtn('+', 'Zoom in'), label = zbtn('', 'Reset zoom to 90%');
+      label.className = 'cp-zoom-now';
       const setZoom = (z) => {
         zoom = Math.min(1.3, Math.max(0.6, Math.round(z * 100) / 100));
         root.style.setProperty('--cp-zoom', zoom);
         localStorage.setItem(ZK, zoom);
         label.textContent = Math.round(zoom * 100) + '%';
+        label.setAttribute('aria-label', 'Zoom ' + label.textContent + ', reset to 90%');
       };
       minus.onclick = () => setZoom(zoom - 0.05);
       plus.onclick = () => setZoom(zoom + 0.05);
@@ -1957,9 +2094,9 @@
     const COURSES_KEY = 'cp-courses';
     let autoDone = false, autoT, scanning = false, lastScan = null;     // lastScan = { t, todo }
 
-    // course list: live cards when visible, otherwise the list remembered from My courses
+    // course list: live cards when visible, otherwise the list remembered from Home or My courses
     function liveCourses() {
-      if (!isMyCourses) return [];                                       // the catalogue also lists courses you are not in
+      if (!isMyCourses && !document.querySelector('.cp-home-courses')) return [];                                       // the catalogue also lists courses you are not in
       return [...document.querySelectorAll('.cp-card')].map((c) => {
         const l = getLink(c);
         return l && { subject: l.title || getName(l), href: l.href || (l.closest('a') || {}).href };
@@ -2070,19 +2207,60 @@
     const alertPanel = () => document.getElementById('cp-alert');
     function setBtnOn(on) {
       const b = document.getElementById('cp-alert-btn');
-      if (b) b.classList.toggle('on', on);
+      if (b) { b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }
     }
     function updateBadge(n) {
+      if (lastScan) showNext(lastScan.todo);
       const bd = document.querySelector('#cp-alert-btn .cp-al-badge');
       if (!bd) return;
       bd.textContent = n > 99 ? '99+' : String(n);
       bd.classList.toggle('show', n > 0);
+      bd.parentElement.setAttribute('aria-label', 'Upcoming deadlines' + (n ? `, ${n} waiting` : ''));
     }
+    // home page: "4 deadlines ahead, 1 overdue. Next: Problem set 5, today 09:06 PM". null = could not check
+    function showNext(todo) {
+      const p = document.getElementById('cp-home-next');
+      if (!p) return;
+      if (!todo) { p.textContent = ''; return; }
+      const now = Date.now(), late = todo.filter((a) => a.ts < now).length, next = todo.filter((a) => a.ts >= now).sort((a, b) => a.ts - b.ts);
+      if (!todo.length) { p.textContent = 'Nothing due. You’re all caught up.'; return; }
+      const first = next[0], parts = [next.length && `${next.length} deadline${next.length > 1 ? 's' : ''} ahead`, late && `${late} overdue`].filter(Boolean);
+      p.textContent = parts.join(', ') + '.';
+      if (!first) return;
+      const a = el('a', '', first.name), d = new Date(first.ts);
+      a.href = first.href;
+      const day = dayKey(first.ts) === dayKey(now) ? 'today' : dayKey(first.ts) === dayKey(dayFromNow(1)) ? 'tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      p.append(el('br'), 'Next: ', a, `, ${day} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    let openedFrom = null;                                       // the button that opened the panel: focus goes back there
     function closeAlert() {
-      const p = alertPanel();
+      const p = alertPanel(), inside = p && p.contains(document.activeElement);
       if (p) p.remove();
       setBtnOn(false);
+      const back = openedFrom && openedFrom.isConnected ? openedFrom : document.getElementById('cp-alert-btn');
+      if (inside && back) back.focus({ preventScroll: true });
+      openedFrom = null;
     }
+    function newPanel() {
+      const p = el('div', 'cp-alert');
+      p.id = 'cp-alert';
+      p.tabIndex = -1;
+      p.setAttribute('role', 'dialog');
+      p.setAttribute('aria-labelledby', 'cp-al-title');
+      document.body.appendChild(p);
+      return p;
+    }
+    // opened with a button: the keyboard moves into the panel (not when it opens by itself)
+    function openByHand(e, open) {
+      openedFrom = e.currentTarget;
+      open();
+      const p = alertPanel();
+      if (p) p.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', (e) => {
+      const p = e.key === 'Escape' && !e.defaultPrevented && alertPanel(), at = document.activeElement;
+      if (p && (p.contains(at) || at === document.body)) closeAlert();
+    });
 
     function mountAlertBtn() {
       const bell = document.querySelector('#nav-notification-popover-container');
@@ -2094,7 +2272,8 @@
         b.title = 'Upcoming deadlines';
         b.setAttribute('aria-label', 'Upcoming deadlines');
         b.append(icon('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'), el('span', 'cp-al-badge'));
-        b.onclick = () => (alertPanel() ? closeAlert() : openAlert(false));
+        b.setAttribute('aria-expanded', String(!!alertPanel()));
+        b.onclick = (e) => (alertPanel() ? closeAlert() : openByHand(e, () => openAlert(false)));
         if (lastScan) { /* keep badge after a re-mount */ setTimeout(() => updateBadge(lastScan.todo.length), 0); }
       }
       const host = bell ? bell.parentElement : document.querySelector('#usernavigation');
@@ -2131,6 +2310,7 @@
     function setBody(panel, head, ...nodes) {
       const scan = panel.dataset.view === 'scan';
       const top = el('div', 'cp-al-head'), title = el('div', 'cp-al-title', head.title);
+      title.id = 'cp-al-title';
       if (head.note) title.append(el('small', '', head.note));
       top.append(title,
         toolBtn('Check again', 'M20 11a8 8 0 1 0-.6 4M20 4v7h-7', () => (scan ? openScan() : openAlert(true))),
@@ -2141,7 +2321,9 @@
       other.type = 'button';
       other.onclick = () => (scan ? openAlert(false) : openScan());
       foot.append(other);
+      const inside = panel.contains(document.activeElement);
       panel.replaceChildren(top, ...(head.strip ? [head.strip] : []), list, foot);
+      if (inside) panel.focus({ preventScroll: true });                    // the button you pressed was redrawn: do not lose your place
     }
     function message(text, hint) {
       const m = el('div', 'cp-al-msg', text);
@@ -2238,7 +2420,7 @@
     async function openScan() {
       const run = ++scanRun;
       let panel = alertPanel();
-      if (!panel) { panel = el('div', 'cp-alert'); panel.id = 'cp-alert'; document.body.appendChild(panel); }
+      if (!panel) panel = newPanel();
       panel.dataset.view = 'scan';
       setBtnOn(true);
       // closed, switched to deadlines, or scanned again meanwhile -> stop drawing
@@ -2247,7 +2429,7 @@
 
       say('Getting your courses…');
       const courses = await scanCourses();
-      if (!courses.length) { say('Your course list isn’t saved yet.', 'Open My courses once, then scan again.'); return; }
+      if (!courses.length) { say('Your course list isn’t saved yet.', 'Open Home or My courses once, then scan again.'); return; }
       const items = [], failed = [];
       let done = 0, out = false;
       say(`Checked 0 of ${courses.length} courses…`);
@@ -2400,7 +2582,7 @@
 
     // open the panel; reuses the last result if it is under 3 minutes old, force = check everything again
     // quiet check when My courses loads: always updates the number, opens the panel only if something is close
-    async function autoAlert() {
+    async function autoAlert(mayOpen = true) {
       if (scanning || alertPanel()) return;
       scanning = true;
       try {
@@ -2410,16 +2592,12 @@
       } catch (e) { LOG('deadline check failed:', e); } finally { scanning = false; }
       const waiting = alertPanel();
       if (waiting && waiting.dataset.view === 'scan') return;                              // you pressed the button while it was checking
-      if (waiting || (lastScan && lastScan.todo.some((a) => a.ts < Date.now() + AUTO_OPEN_DAYS * 864e5))) openAlert(false);
+      if (waiting || (mayOpen && lastScan && lastScan.todo.some((a) => a.ts < Date.now() + AUTO_OPEN_DAYS * 864e5))) openAlert(false);
     }
 
     async function openAlert(force) {
       let panel = alertPanel();
-      if (!panel) {
-        panel = el('div', 'cp-alert');
-        panel.id = 'cp-alert';
-        document.body.appendChild(panel);
-      }
+      if (!panel) panel = newPanel();
       panel.dataset.view = 'deadlines';
       setBtnOn(true);
 
@@ -2450,14 +2628,227 @@
       });
     }
 
+    /* =====================================================
+       HOME PAGE: one calm page built from what the site's own home page contains
+       (campus photo, your courses, the MSA links, contact details)
+    ===================================================== */
+    const isHome = /^page-site-index/.test(body.id);
+    // "FIND MSA STUDENT MAIL" -> "Find MSA student mail"
+    const calmCase = (s) => {
+      const t = s.replace(/\s+/g, ' ').replace(/\s*:\s*$/, '').trim().toLowerCase().replace(/\b(msa|faq|oct|it)\b/g, (x) => x.toUpperCase());
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    };
+    const HOME_ICONS = [
+      [/mail/i, 'M3 6h18v12H3zM3 7l9 7 9-7'],
+      [/safety|sheet|lab/i, 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'],
+      [/rule|regulation/i, 'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3'],
+      [/zone|portal|student/i, 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'],
+      [/./, 'M10 14l10-10M14 4h6v6M18 14v6H4V6h6'],
+    ];
+    // your first name, from the user menu ("260195 Firstname ...")
+    function firstName() {
+      const u = document.querySelector('#usernavigation .usermenu, #usernavigation [data-region="usermenu"], #usernavigation');
+      const n = u && u.querySelector('[role="img"][aria-label], .userinitials[title], img.userpicture[title], img.userpicture[alt], [role="img"][title]');
+      const t = n ? n.getAttribute('aria-label') || n.getAttribute('title') || n.getAttribute('alt') || '' : '';
+      return (t.replace(/^[\s\d]+/, '').split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '');
+    }
+
+    function buildHome() {
+      const photos = [...document.querySelectorAll('#slider1 .carousel-item img')].map((i) => i.src).filter(Boolean);
+      const boxes = [...document.querySelectorAll('#block02 .single-icon-box')];
+      if (!photos.length && !boxes.length) throw new Error('home page looks different');
+      const home = el('main', 'cp-home');
+      home.id = 'cp-home';
+      const link = (href, text, cls) => { const a = el('a', cls, text); a.href = href; return a; };
+      const guest = body.classList.contains('notloggedin');
+
+      /* ---------- campus photo with the greeting panel on its lower edge ---------- */
+      const hero = el('section', 'cp-home-hero');
+      if (photos.length) {
+        const pic = el('div', 'cp-home-photo');
+        // the first four are wide campus views; a different one each day instead of a moving slideshow
+        const wide = photos.slice(0, 4);
+        pic.style.setProperty('--campus', `url("${wide[Math.floor(Date.now() / 864e5) % wide.length]}")`);
+        pic.setAttribute('role', 'img');
+        pic.setAttribute('aria-label', 'MSA University campus');
+        hero.append(pic);
+      }
+      const desk = el('div', 'cp-home-desk');
+      const hello = el('div', 'cp-home-hello');
+      const hr = new Date().getHours(), name = guest ? '' : firstName();
+      const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+      hello.append(
+        el('h1', '', guest ? 'Welcome to MSA E-Learning' : part + (name ? ', ' + name : '')),
+        el('p', '', guest ? 'Log in to see your courses and deadlines.' : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
+      );
+      if (!guest) {
+        const next = el('p', 'cp-home-next', 'Checking your deadlines…');
+        next.id = 'cp-home-next';
+        next.setAttribute('role', 'status');
+        hello.append(next);
+      }
+      const find = el('form', 'cp-home-search');
+      find.action = '/course/search.php';
+      find.setAttribute('role', 'search');
+      const q = el('input', 'form-control');
+      q.type = 'search'; q.name = 'q'; q.placeholder = 'Search all courses'; q.setAttribute('aria-label', 'Search all courses');
+      const go = el('button', 'btn btn-secondary', 'Search');
+      go.type = 'submit';
+      find.append(q, go);
+      const acts = el('div', 'cp-home-acts');
+      const act = (text, cls, fn) => { const b = el('button', 'btn ' + cls, text); b.type = 'button'; b.onclick = fn; return b; };
+      if (guest) acts.append(link('/login/index.php', 'Log in', 'btn btn-primary'));
+      else {
+        acts.append(
+          act('See my deadlines', 'btn-primary', (e) => openByHand(e, () => openAlert(false))),
+          act('Find work I haven’t submitted', 'btn-secondary', (e) => openByHand(e, openScan))
+        );
+      }
+      const guide = [...document.querySelectorAll('#navbarhy .nav-link')].find((a) => /guide/i.test(a.textContent));
+      if (guide) acts.append(link(guide.href, 'E-Learning guide', 'btn btn-secondary cp-home-guide'));   // phones only: wider screens have it in the menu
+      desk.append(hello, find, acts);
+      hero.append(desk);
+      home.append(hero);
+
+      /* ---------- your courses: the theme keeps this list in a window that never opens ---------- */
+      const list = document.querySelector('#frontpage-course-list');
+      const mine = list ? [...list.querySelectorAll('.coursebox .coursename a[href*="course/view.php"]')] : [];
+      if (mine.length) {
+        const sec = el('section', 'cp-home-sec');
+        const top = el('div', 'cp-home-top');
+        top.append(el('h2', '', 'Your courses'), link('/course/index.php', 'All courses', 'btn btn-secondary btn-sm'));
+        const grid = el('div', 'cp-home-courses');
+        mine.forEach((a) => {
+          const card = el('div', 'card course-card'), cbody = el('div', 'card-body');
+          card.dataset.region = 'course-content';
+          cbody.append(link(a.href, a.textContent.trim(), 'aalink coursename'));
+          card.append(cbody);
+          grid.append(card);
+        });
+        sec.append(top, grid);
+        home.append(sec);
+        list.remove();                                                   // so the same course is not listed twice
+      }
+
+      /* ---------- the MSA links ---------- */
+      const items = boxes.map((b) => ({
+        name: calmCase((b.querySelector('.iconbox-content-heading') || {}).textContent || ''),
+        text: ((b.querySelector('.iconbox-content-body p') || {}).textContent || '').replace(/\s+/g, ' ').trim()
+          .replace(/\b[A-Z]{4,}\b/g, (w) => w.toLowerCase()),
+        href: (b.querySelector('a.hybtn, a[href]') || {}).href,
+      })).filter((x) => x.name && x.href);
+      if (items.length) {
+        const sec = el('section', 'cp-home-sec');
+        sec.append(el('h2', '', 'MSA services'));
+        const ul = el('ul', 'cp-home-links');
+        items.forEach((x) => {
+          const a = link(x.href, null, 'cp-home-link'), t = el('span', 'cp-home-text');
+          t.append(el('strong', '', x.name), el('span', '', x.text));
+          const ic = el('span', 'cp-home-icon');
+          ic.append(icon(HOME_ICONS.find(([re]) => re.test(x.name))[1]));
+          a.append(ic, t);
+          const li = el('li');
+          li.append(a);
+          ul.append(li);
+        });
+        sec.append(ul);
+        home.append(sec);
+      }
+
+      /* ---------- contact details and links ---------- */
+      const foot = el('footer', 'cp-home-foot');
+      const cols = el('div', 'cp-home-cols');
+      const about = el('div');
+      const site = document.querySelector('#block20 .footer-site-name'), addr = document.querySelector('#block20 .footer-dec');
+      about.append(el('h2', '', site ? site.textContent.replace(/\s+/g, ' ').trim().replace(/CAMPUS/, 'campus').replace(/6TH OCT\./, '6th October') : 'MSA University'));
+      if (addr) about.append(el('p', '', addr.textContent.replace(/\s*Hotline[\s\S]*$/i, '').replace(/\s+/g, ' ').trim()));
+      cols.append(about);
+      document.querySelectorAll('#block20 .footer-widget').forEach((w) => {
+        const menu = w.querySelector('.footer-menu'), h = w.querySelector('h6');
+        if (!menu || !h) return;
+        const c = el('div'), ul = el('ul');
+        menu.querySelectorAll('a').forEach((a) => {
+          const t = a.textContent.replace(/\s+/g, ' ').trim(), m = t.match(/^([^:]+):\s*(.+)$/), li = el('li');
+          const mail = m && /@/.test(m[2]), tel = m && /line/i.test(m[1]);
+          if (mail) li.append(m[1] + ': ', link('mailto:' + m[2], m[2]));                         // these were dead links
+          else if (tel) { li.append(m[1] + ': '); m[2].split(/\s*\/\s*/).forEach((n, i) => { if (i) li.append(' / '); li.append(link('tel:' + n.replace(/[^\d+]/g, ''), n)); }); }
+          else if (m) li.append(t);
+          else li.append(link(a.href, calmCase(t)));
+          ul.append(li);
+        });
+        c.append(el('h2', '', calmCase(h.textContent)), ul);
+        cols.append(c);
+      });
+      const base = el('div', 'cp-home-base'), soc = el('ul');
+      const SITES = { 'facebook.com': 'Facebook', 'x.com': 'X', 'twitter.com': 'X', 'linkedin.com': 'LinkedIn', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube' };
+      document.querySelectorAll('.social-links a[href^="http"]').forEach((a) => {
+        const label = SITES[new URL(a.href).hostname.replace(/^www\./, '')];
+        if (label) { const li = el('li'); li.append(link(a.href, label)); soc.append(li); }
+      });
+      const copy = document.querySelector('.copyright-area .small');
+      base.append(soc);
+      if (copy) base.append(el('p', '', copy.textContent.replace(/\s+/g, ' ').trim()));
+      foot.append(cols, base);
+      home.append(foot);
+
+      /* ---------- one header instead of two ---------- */
+      const logo = document.querySelector('#navnarhy_top img.logo'), bar = document.querySelector('#navbarhy .container-fluid');
+      if (logo && bar) {
+        const a = link('/?redirect=0', null, 'cp-home-logo'), i = el('img');
+        i.src = logo.src; i.alt = 'MSA University';
+        a.append(i);
+        const burger = bar.querySelector('.navbar-toggler');
+        if (burger) burger.after(a); else bar.prepend(a);
+      }
+      const first = document.querySelector('#slider1, #block01, #block02');
+      first.parentElement.insertBefore(home, first);
+      body.classList.add('cp-has-home');
+    }
+    if (isHome) {
+      try { buildHome(); } catch (e) { body.classList.add('cp-home-off'); LOG('home page left as it is:', e.message); }
+    }
+
+    /* ---------- hide the top bar for a full page (remembered): one small tab on its lower edge, which stays when the bar is gone ---------- */
+    function mountBarBtn() {
+      const bar = document.querySelector('#navbarhy, nav.navbar.fixed-top');
+      if (!bar) { root.classList.remove('cp-nobar'); return; }             // a page without a bar has nothing to hide or bring back
+      let b = document.getElementById('cp-bar-btn');
+      const label = () => {
+        const text = root.classList.contains('cp-nobar') ? 'Show top bar' : 'Hide top bar';
+        b.title = text;
+        b.setAttribute('aria-label', text);
+      };
+      if (!b) {
+        b = el('button');
+        b.id = 'cp-bar-btn';
+        b.type = 'button';
+        b.append(icon('M6 15l6-6 6 6'));
+        b.onclick = () => {
+          const hidden = root.classList.toggle('cp-nobar');
+          try { localStorage.setItem('cp-bar-hidden', hidden ? '1' : '0'); } catch (e) { /* ignore */ }
+          label();
+        };
+        label();
+        body.prepend(b);
+        window.addEventListener('resize', mountBarBtn);
+      }
+      const h = bar.offsetHeight + 'px';
+      if (h !== '0px' && root.style.getPropertyValue('--cp-bar-h') !== h) root.style.setProperty('--cp-bar-h', h);
+    }
+
     const run = () => {
       hideMore();
       fixInlineColours();
       if (enableCards) { enhance(); saveCourses(); }
       mountAlertBtn();
+      mountBarBtn();
       if (isCourse) { enhanceCourse(); stripPhotos(); }
       if (isAssign) enhanceAssign();
       // on My courses / Dashboard: once the cards have loaded, open the deadline panel automatically (one time)
+      if (document.getElementById('cp-home-next') && !autoDone) {
+        autoDone = true;
+        autoAlert(false).then(() => { if (!lastScan) showNext(null); });       // fills in the greeting and the number; the panel stays closed
+      }
       if (isMyCourses && !autoDone) {
         clearTimeout(autoT);
         autoT = setTimeout(() => {
@@ -2472,7 +2863,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v8.0 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v8.6 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================
@@ -3512,6 +3903,7 @@
       notify('New announcement – Engineering Physics II', 'Test: assignment due soon\nThis is where the message text will appear.', BASE));
     registerPhoneMenu();
     GM_registerMenuCommand('Reset (forget everything)', () => {
+      if (!confirm('Reset the script?\n\nThis removes your saved login, turns off phone alerts and forgets which notifications you have seen. Your courses and work on e-learning are not touched.')) return;
       save(SEEN_KEY, {});
       save(COURSES_KEY, {});
       save(BELL_KEY, null);

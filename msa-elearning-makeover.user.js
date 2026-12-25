@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.4
+// @version      8.5
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -93,7 +93,7 @@
     --cp-late:#a51f18; --cp-hot:#744900; --cp-ok:#2a5f38; --cp-near:#7a4b2a; --cp-far:#654d3c;
     --cp-late-bg:#b3261e; --cp-hot-bg:#f0b431; --cp-on-hot:#2b1a08; --cp-near-bg:#e2d0b4; --cp-ok-bg:#2f6a3e;
     --cp-bad:#f6ddd5; --cp-warn:#f8e8c0; --cp-good:#e4ebd5;
-    --cp-mark-hot:#d99a0b; --cp-mark-near:#a9713f; --cp-mark-far:#b9a58a; --cp-shadow:74,50,30;
+    --cp-mark-hot:#d99a0b; --cp-mark-near:#a9713f; --cp-mark-far:#b9a58a; --cp-edge:#8f7763; --cp-shadow:74,50,30;
     --cp-lift:0 1px 2px rgba(74,50,30,.22), 0 4px 8px rgba(74,50,30,.18), 0 12px 20px rgba(74,50,30,.24), 0 26px 46px rgba(74,50,30,.36);
     --cp-pop:0 1px 2px rgba(74,50,30,.24), 0 4px 7px rgba(74,50,30,.2), 0 9px 18px rgba(74,50,30,.24);`;
   const DARK = `
@@ -102,7 +102,7 @@
     --cp-late:#ff9d92; --cp-hot:#ffc85c; --cp-ok:#9fd0a6; --cp-near:#dcab74; --cp-far:#c6b09b;
     --cp-late-bg:#bf372d; --cp-hot-bg:#f0b431; --cp-on-hot:#2b1a08; --cp-near-bg:#54402f; --cp-ok-bg:#387547;
     --cp-bad:#4d2620; --cp-warn:#46361a; --cp-good:#2c3a29;
-    --cp-mark-hot:#f0b431; --cp-mark-near:#dcab74; --cp-mark-far:#8f7763; --cp-shadow:0,0,0;
+    --cp-mark-hot:#f0b431; --cp-mark-near:#dcab74; --cp-mark-far:#8f7763; --cp-edge:#8f7763; --cp-shadow:0,0,0;
     --cp-lift:0 0 0 1px rgba(255,255,255,.3), 0 2px 6px rgba(255,255,255,.2), 0 8px 20px rgba(255,255,255,.16), 0 18px 48px rgba(255,255,255,.2);
     --cp-pop:0 0 0 1px rgba(255,255,255,.26), 0 2px 5px rgba(255,255,255,.2), 0 5px 18px rgba(255,255,255,.24);`;
   const DARK_KEY = 'msa_dark';                  // the e-learning site's choice, shared so pop-ups on other sites match it
@@ -706,7 +706,7 @@
         .btn-icon { --bs-btn-color: var(--cp-ink); color: var(--cp-ink); } .btn-icon:hover, .btn-icon:focus { background-color: var(--cp-raise); }
         .btn-close { filter: none; }
         .form-control, .form-select, .custom-select, .input-group-text, textarea, select, input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="search"], input[type="url"] {
-          background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-line);
+          background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-edge);   /* boxes you type in have a clearer edge */
         }
         .form-control:focus, .form-select:focus, .custom-select:focus { background-color: var(--cp-card); color: var(--cp-ink); border-color: var(--cp-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-brand) 30%, transparent); }
         .form-control:disabled, .form-control[readonly] { background-color: var(--cp-raise); }
@@ -952,7 +952,7 @@
       }
       #cp-zoom button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; font-size: 16px; }
       #cp-zoom button:hover { background: var(--cp-raise); }
-      #cp-zoom span { min-width: 42px; text-align: center; cursor: pointer; }
+      #cp-zoom .cp-zoom-now { width: auto; min-width: 46px; padding: 0 4px; border-radius: 15px; font: inherit; }
       @keyframes cp-pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
       /* ================= DEADLINE PANEL ================= */
@@ -962,7 +962,7 @@
         background: var(--cp-card); color: var(--cp-ink); box-shadow: 0 14px 34px rgba(var(--cp-shadow), .4); animation: cp-pop .4s ease both;
       }
       .cp-alert button { font: inherit; color: inherit; cursor: pointer; }
-      .cp-alert :focus-visible { outline: 2px solid var(--cp-brand) !important; outline-offset: -2px; }
+      .cp-alert:focus { outline: none; } .cp-alert :focus-visible { outline: 2px solid var(--cp-brand) !important; outline-offset: -2px; }
       .cp-alert [data-tone="late"] { --tone: var(--cp-late); }
       .cp-alert [data-tone="hot"]  { --tone: var(--cp-hot);  --mark: var(--cp-mark-hot); }
       .cp-alert [data-tone="near"] { --tone: var(--cp-near); --mark: var(--cp-mark-near); }
@@ -984,7 +984,7 @@
       .cp-alert button.cp-al-day:hover, .cp-alert .cp-al-day[data-today] { background: var(--cp-raise); }
       .cp-al-day i { display: block; width: 14px; height: 6px; border-radius: 2px; background: var(--mark); }
       .cp-al-day b { font: 600 .92rem/1.1 ${NUM}; }
-      .cp-al-day span { font-size: .7rem; color: var(--cp-soft); }
+      .cp-al-day span { font-size: .75rem; color: var(--cp-soft); }
       div.cp-al-day b { font-weight: 400; color: var(--cp-soft); }
 
       .cp-al-list { flex: 1; min-height: 0; overflow: auto; padding: 2px 8px 10px; scrollbar-width: thin; scrollbar-color: var(--cp-line) transparent; }
@@ -1031,7 +1031,8 @@
       body#page-site-index:not(.cp-home-off) :is(#navnarhy_top, #slider1, #block01, #block02, #block20) { display: none !important; }
       body.cp-has-home #navbarhy { position: sticky !important; top: 0 !important; width: 100% !important; z-index: 1030; }
       body.cp-has-home #navbarhy > nav.navbar { position: static !important; min-height: 64px; padding: 6px 0 !important; border-width: 0 0 1px !important; border-style: solid !important; box-shadow: none !important; }
-      .cp-home-logo { display: flex; flex: none; margin-right: 18px; } .cp-home-logo img { height: 46px; width: auto; }
+      .cp-home-logo { display: flex; flex: none; margin-right: 18px; } .cp-home-logo img { height: 52px; width: auto; }
+      html:not(.cp-dark) .cp-home-logo img { filter: brightness(.7) saturate(1.1); }                 /* pale gold on cream is hard to read */
       body.cp-has-home #navbarhy .nav-link { display: inline-flex; align-items: center; padding: 6px 13px !important; margin: 0 2px; border-radius: 9px; font-size: .95rem !important; font-weight: 600 !important; line-height: 1.4; }
       body.cp-has-home #navbarhy .nav-link:hover { background: var(--cp-raise); }
 
@@ -1054,7 +1055,9 @@
       }
       /* photo and greeting are one card: same width, nothing covers the photo */
       .cp-home-photo:not(:last-child) { border-radius: 18px 18px 0 0; } .cp-home-photo + .cp-home-desk { border-top: 0; border-radius: 0 0 18px 18px; }
-      .cp-home-hello p { margin-top: 4px; }
+      .cp-home-hello p { margin-top: 4px; } .cp-home-hello .cp-home-next { min-height: 3em; margin-top: 8px; line-height: 1.5; }
+      .cp-home-next a { color: var(--cp-link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+      @media (min-width: 992px) { .cp-home .btn.cp-home-guide { display: none; } }
       .cp-home-search { display: flex; gap: 8px; margin: 0; } .cp-home-search .form-control { flex: 1; min-width: 0; height: 44px; border-radius: 9px; background: var(--cp-raise); }
       .cp-home-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
       .cp-home .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 9px; font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
@@ -1086,7 +1089,9 @@
       @media (max-width: 767px) {
         .cp-home { width: calc(100% - 28px); margin-top: 14px; }
         .cp-home-desk { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-        .cp-home-acts .btn { flex: 1 1 100%; } .cp-home-links, .cp-home-cols { grid-template-columns: minmax(0, 1fr); }
+        .cp-home-acts .btn { flex: 1 1 100%; } .cp-home-links { grid-template-columns: minmax(0, 1fr); }
+        .cp-home-cols { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); gap: 24px 20px; } .cp-home-cols > :first-child { grid-column: 1 / -1; }
+        .cp-home-foot li { padding: 6px 0; overflow-wrap: anywhere; } .cp-home-foot a[href^="tel:"] { white-space: nowrap; }
         .cp-home-logo { margin-right: auto; } .cp-home-logo img { height: 36px; }
       }
       @media (hover: hover) {
@@ -1095,6 +1100,17 @@
         .cp-home-link:hover .cp-home-icon { background: var(--cp-brand); color: var(--cp-on-brand); }
       }
       @media (prefers-reduced-motion: reduce) { .cp-home-photo::before, .cp-home-photo::after, .cp-home-link, .cp-home-icon { transition: none !important; transform: none !important; translate: none !important; } }
+
+      /* ================= KEYBOARD AND TOUCH ================= */
+      html.cp-on :is(.cp-chip, .cp-alert-btn, #cp-theme-btn, #cp-zoom button, .cp-card a, .cp-hero a, .primary-navigation .nav-link, #navbarhy .nav-link):focus-visible {
+        outline: 3px solid var(--cp-brand) !important; outline-offset: 2px; box-shadow: none;
+      }
+      /* fingers need bigger targets than a mouse */
+      @media (pointer: coarse) {
+        .cp-chip { min-height: 44px; } #cp-zoom button { min-width: 44px; height: 44px; }
+        .cp-alert .cp-al-tool { width: 44px; height: 44px; } .cp-alert .cp-al-hide { min-height: 44px; padding: 4px 12px; }
+        .cp-home .btn-sm { min-height: 44px; }
+      }
 
       /* ================= HOVER ================= */
       .cp-alert .cp-al-foot button { --cp-grow: 1.015; }
@@ -1689,10 +1705,12 @@
         const b = document.createElement('button');
         b.className = 'cp-chip' + (cat === active ? ' active' : '');
         b.dataset.cat = cat;
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(cat === active));
         const n = cat === 'All' ? cards.length : cards.filter((c) => c.dataset.cpCat === cat).length;
         b.textContent = `${cat} (${n})`;
         b.onclick = () => {
-          bar.querySelectorAll('.cp-chip').forEach((x) => x.classList.toggle('active', x === b));
+          bar.querySelectorAll('.cp-chip').forEach((x) => { if (x.id === 'cp-scan-btn') return; x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
           cards.forEach((c) => { if (cat === 'All' || c.dataset.cpCat === cat) c.style.removeProperty('display'); else c.style.setProperty('display', 'none', 'important'); });
         };
         bar.appendChild(b);
@@ -1702,7 +1720,7 @@
       scan.id = 'cp-scan-btn';
       scan.type = 'button';
       scan.textContent = 'Find work I haven’t submitted';
-      scan.onclick = () => openScan();
+      scan.onclick = (e) => openByHand(e, openScan);
       bar.appendChild(scan);
     }
 
@@ -1797,7 +1815,10 @@
         });
         side.append(cr);
       }
-      side.append(el('div', 'cp-hero-title', heroCode ? cleanName(name) : name));
+      const title = el('div', 'cp-hero-title', heroCode ? cleanName(name) : name);
+      title.setAttribute('role', 'heading');                         // Moodle's own heading is hidden, so this is the page title
+      title.setAttribute('aria-level', '1');
+      side.append(title);
 
       const facts = el('div', 'cp-hero-facts');
       const fact = (n, words) => { const f = el('span'); f.append(el('b', '', String(n)), ' ' + words); facts.append(f); };
@@ -1951,7 +1972,9 @@
       b.id = 'cp-banner';
       const txt = el('div');
       txt.append(el('div', 'cp-banner-title', cfg.title), el('div', '', cfg.sub));
-      b.append(el('div', 'cp-banner-icon', cfg.icon), txt);
+      const ic = el('div', 'cp-banner-icon', cfg.icon);
+      ic.setAttribute('aria-hidden', 'true');
+      b.append(ic, txt);
       const h = box.querySelector('h2, h3, h4');
       if (h) h.after(b); else box.prepend(b);
     }
@@ -2004,14 +2027,15 @@
       let zoom = parseFloat(localStorage.getItem(ZK));
       if (!(zoom >= 0.6 && zoom <= 1.3)) zoom = 0.9;
       const pill = el('div'); pill.id = 'cp-zoom';
-      const minus = el('button', '', '−'); minus.title = 'Zoom out';
-      const plus = el('button', '', '+');  plus.title = 'Zoom in';
-      const label = el('span'); label.title = 'Reset to 90%';
+      const zbtn = (text, name) => { const b = el('button', '', text); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); return b; };
+      const minus = zbtn('−', 'Zoom out'), plus = zbtn('+', 'Zoom in'), label = zbtn('', 'Reset zoom to 90%');
+      label.className = 'cp-zoom-now';
       const setZoom = (z) => {
         zoom = Math.min(1.3, Math.max(0.6, Math.round(z * 100) / 100));
         root.style.setProperty('--cp-zoom', zoom);
         localStorage.setItem(ZK, zoom);
         label.textContent = Math.round(zoom * 100) + '%';
+        label.setAttribute('aria-label', 'Zoom ' + label.textContent + ', reset to 90%');
       };
       minus.onclick = () => setZoom(zoom - 0.05);
       plus.onclick = () => setZoom(zoom + 0.05);
@@ -2140,19 +2164,60 @@
     const alertPanel = () => document.getElementById('cp-alert');
     function setBtnOn(on) {
       const b = document.getElementById('cp-alert-btn');
-      if (b) b.classList.toggle('on', on);
+      if (b) { b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }
     }
     function updateBadge(n) {
+      if (lastScan) showNext(lastScan.todo);
       const bd = document.querySelector('#cp-alert-btn .cp-al-badge');
       if (!bd) return;
       bd.textContent = n > 99 ? '99+' : String(n);
       bd.classList.toggle('show', n > 0);
+      bd.parentElement.setAttribute('aria-label', 'Upcoming deadlines' + (n ? `, ${n} waiting` : ''));
     }
+    // home page: "4 deadlines ahead, 1 overdue. Next: Problem set 5, today 09:06 PM". null = could not check
+    function showNext(todo) {
+      const p = document.getElementById('cp-home-next');
+      if (!p) return;
+      if (!todo) { p.textContent = ''; return; }
+      const now = Date.now(), late = todo.filter((a) => a.ts < now).length, next = todo.filter((a) => a.ts >= now).sort((a, b) => a.ts - b.ts);
+      if (!todo.length) { p.textContent = 'Nothing due. You’re all caught up.'; return; }
+      const first = next[0], parts = [next.length && `${next.length} deadline${next.length > 1 ? 's' : ''} ahead`, late && `${late} overdue`].filter(Boolean);
+      p.textContent = parts.join(', ') + '.';
+      if (!first) return;
+      const a = el('a', '', first.name), d = new Date(first.ts);
+      a.href = first.href;
+      const day = dayKey(first.ts) === dayKey(now) ? 'today' : dayKey(first.ts) === dayKey(dayFromNow(1)) ? 'tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      p.append(el('br'), 'Next: ', a, `, ${day} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    let openedFrom = null;                                       // the button that opened the panel: focus goes back there
     function closeAlert() {
-      const p = alertPanel();
+      const p = alertPanel(), inside = p && p.contains(document.activeElement);
       if (p) p.remove();
       setBtnOn(false);
+      const back = openedFrom && openedFrom.isConnected ? openedFrom : document.getElementById('cp-alert-btn');
+      if (inside && back) back.focus({ preventScroll: true });
+      openedFrom = null;
     }
+    function newPanel() {
+      const p = el('div', 'cp-alert');
+      p.id = 'cp-alert';
+      p.tabIndex = -1;
+      p.setAttribute('role', 'dialog');
+      p.setAttribute('aria-labelledby', 'cp-al-title');
+      document.body.appendChild(p);
+      return p;
+    }
+    // opened with a button: the keyboard moves into the panel (not when it opens by itself)
+    function openByHand(e, open) {
+      openedFrom = e.currentTarget;
+      open();
+      const p = alertPanel();
+      if (p) p.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', (e) => {
+      const p = e.key === 'Escape' && !e.defaultPrevented && alertPanel(), at = document.activeElement;
+      if (p && (p.contains(at) || at === document.body)) closeAlert();
+    });
 
     function mountAlertBtn() {
       const bell = document.querySelector('#nav-notification-popover-container');
@@ -2164,7 +2229,8 @@
         b.title = 'Upcoming deadlines';
         b.setAttribute('aria-label', 'Upcoming deadlines');
         b.append(icon('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'), el('span', 'cp-al-badge'));
-        b.onclick = () => (alertPanel() ? closeAlert() : openAlert(false));
+        b.setAttribute('aria-expanded', String(!!alertPanel()));
+        b.onclick = (e) => (alertPanel() ? closeAlert() : openByHand(e, () => openAlert(false)));
         if (lastScan) { /* keep badge after a re-mount */ setTimeout(() => updateBadge(lastScan.todo.length), 0); }
       }
       const host = bell ? bell.parentElement : document.querySelector('#usernavigation');
@@ -2201,6 +2267,7 @@
     function setBody(panel, head, ...nodes) {
       const scan = panel.dataset.view === 'scan';
       const top = el('div', 'cp-al-head'), title = el('div', 'cp-al-title', head.title);
+      title.id = 'cp-al-title';
       if (head.note) title.append(el('small', '', head.note));
       top.append(title,
         toolBtn('Check again', 'M20 11a8 8 0 1 0-.6 4M20 4v7h-7', () => (scan ? openScan() : openAlert(true))),
@@ -2211,7 +2278,9 @@
       other.type = 'button';
       other.onclick = () => (scan ? openAlert(false) : openScan());
       foot.append(other);
+      const inside = panel.contains(document.activeElement);
       panel.replaceChildren(top, ...(head.strip ? [head.strip] : []), list, foot);
+      if (inside) panel.focus({ preventScroll: true });                    // the button you pressed was redrawn: do not lose your place
     }
     function message(text, hint) {
       const m = el('div', 'cp-al-msg', text);
@@ -2308,7 +2377,7 @@
     async function openScan() {
       const run = ++scanRun;
       let panel = alertPanel();
-      if (!panel) { panel = el('div', 'cp-alert'); panel.id = 'cp-alert'; document.body.appendChild(panel); }
+      if (!panel) panel = newPanel();
       panel.dataset.view = 'scan';
       setBtnOn(true);
       // closed, switched to deadlines, or scanned again meanwhile -> stop drawing
@@ -2470,7 +2539,7 @@
 
     // open the panel; reuses the last result if it is under 3 minutes old, force = check everything again
     // quiet check when My courses loads: always updates the number, opens the panel only if something is close
-    async function autoAlert() {
+    async function autoAlert(mayOpen = true) {
       if (scanning || alertPanel()) return;
       scanning = true;
       try {
@@ -2480,16 +2549,12 @@
       } catch (e) { LOG('deadline check failed:', e); } finally { scanning = false; }
       const waiting = alertPanel();
       if (waiting && waiting.dataset.view === 'scan') return;                              // you pressed the button while it was checking
-      if (waiting || (lastScan && lastScan.todo.some((a) => a.ts < Date.now() + AUTO_OPEN_DAYS * 864e5))) openAlert(false);
+      if (waiting || (mayOpen && lastScan && lastScan.todo.some((a) => a.ts < Date.now() + AUTO_OPEN_DAYS * 864e5))) openAlert(false);
     }
 
     async function openAlert(force) {
       let panel = alertPanel();
-      if (!panel) {
-        panel = el('div', 'cp-alert');
-        panel.id = 'cp-alert';
-        document.body.appendChild(panel);
-      }
+      if (!panel) panel = newPanel();
       panel.dataset.view = 'deadlines';
       setBtnOn(true);
 
@@ -2573,6 +2638,12 @@
         el('h1', '', guest ? 'Welcome to MSA E-Learning' : part + (name ? ', ' + name : '')),
         el('p', '', guest ? 'Log in to see your courses and deadlines.' : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
       );
+      if (!guest) {
+        const next = el('p', 'cp-home-next', 'Checking your deadlines…');
+        next.id = 'cp-home-next';
+        next.setAttribute('role', 'status');
+        hello.append(next);
+      }
       const find = el('form', 'cp-home-search');
       find.action = '/course/search.php';
       find.setAttribute('role', 'search');
@@ -2586,12 +2657,12 @@
       if (guest) acts.append(link('/login/index.php', 'Log in', 'btn btn-primary'));
       else {
         acts.append(
-          act('See my deadlines', 'btn-primary', () => { if (!alertPanel()) openAlert(false); }),
-          act('Find work I haven’t submitted', 'btn-secondary', () => openScan())
+          act('See my deadlines', 'btn-primary', (e) => openByHand(e, () => openAlert(false))),
+          act('Find work I haven’t submitted', 'btn-secondary', (e) => openByHand(e, openScan))
         );
       }
       const guide = [...document.querySelectorAll('#navbarhy .nav-link')].find((a) => /guide/i.test(a.textContent));
-      if (guide) acts.append(link(guide.href, 'E-Learning guide', 'btn btn-secondary'));
+      if (guide) acts.append(link(guide.href, 'E-Learning guide', 'btn btn-secondary cp-home-guide'));   // phones only: wider screens have it in the menu
       desk.append(hello, find, acts);
       hero.append(desk);
       home.append(hero);
@@ -2702,6 +2773,10 @@
       if (isCourse) { enhanceCourse(); stripPhotos(); }
       if (isAssign) enhanceAssign();
       // on My courses / Dashboard: once the cards have loaded, open the deadline panel automatically (one time)
+      if (document.getElementById('cp-home-next') && !autoDone) {
+        autoDone = true;
+        autoAlert(false).then(() => { if (!lastScan) showNext(null); });       // fills in the greeting and the number; the panel stays closed
+      }
       if (isMyCourses && !autoDone) {
         clearTimeout(autoT);
         autoT = setTimeout(() => {
@@ -2716,7 +2791,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v8.4 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v8.5 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================
@@ -3756,6 +3831,7 @@
       notify('New announcement – Engineering Physics II', 'Test: assignment due soon\nThis is where the message text will appear.', BASE));
     registerPhoneMenu();
     GM_registerMenuCommand('Reset (forget everything)', () => {
+      if (!confirm('Reset the script?\n\nThis removes your saved login, turns off phone alerts and forgets which notifications you have seen. Your courses and work on e-learning are not touched.')) return;
       save(SEEN_KEY, {});
       save(COURSES_KEY, {});
       save(BELL_KEY, null);

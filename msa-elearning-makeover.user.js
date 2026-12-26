@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.7
+// @version      8.8
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -35,6 +35,9 @@
 // @resource     cp-critical https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/critical.webp
 // @resource     cp-masscomm https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/masscomm.webp
 // @resource     cp-opinion https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/opinion.webp
+// @resource     cp-arthist https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/arthist.webp
+// @resource     cp-design https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/design.webp
+// @resource     cp-linalg https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/linalg.webp
 // @resource     cp-psych https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/psych.webp
 // @resource     cp-arabic https://raw.githubusercontent.com/Empowzi/MSA-E-learning-Makeover/main/images/arabic.webp
 // @run-at       document-start
@@ -1300,7 +1303,7 @@
     const photoUrl = (k) => { try { return GM_getResourceURL('cp-' + k) || ''; } catch (e) { return ''; } };
 
     // course photos: name -> vertical focus %
-    const PHOTOS = { phys2: 50, phys1: 50, mech1: 45, mech2: 52, chem: 55, draw: 42, eng201: 50, calc1: 60, calc2: 78, workshop: 52, it: 50, eng101: 50, history: 50, worldhist: 50, critical: 50, opinion: 50, masscomm: 50, psych: 50 };
+    const PHOTOS = { phys2: 50, phys1: 50, mech1: 45, mech2: 52, chem: 55, draw: 42, eng201: 50, calc1: 60, calc2: 78, workshop: 52, it: 50, eng101: 50, history: 50, worldhist: 50, critical: 50, opinion: 50, arthist: 22, design: 40, linalg: 50, masscomm: 50, psych: 50 };
 
     // which photo belongs to which course (by name, and by course id where one was given)
     const PHOTO_RULES = [
@@ -1318,6 +1321,9 @@
       ['history',   (t, id) => id === '2245' || /contem\w*\s+egypt/i.test(t)],
       ['worldhist', (t) => /world\s+history|HUM[_\s-]?130(?!\d)/i.test(t)],
       ['critical',  (t, id) => id === '2291' || /critical\s*(&|and)?\s*design\s*thinking|critical\s+thinking/i.test(t)],
+      ['arthist',   (t) => /art\s+history|history\s+of\s+art|تاريخ\s+الفن/i.test(t)],
+      ['design',    (t) => /design\s+basics|\bbasics?\s+(of\s+)?design(?!\s+thinking)/i.test(t)],
+      ['linalg',    (t) => /linear\s+algebra|الجبر\s+الخطي/i.test(t)],
       ['opinion',   (t) => /public\s+opinion|الر[أا]ي\s+العام/i.test(t)],
       ['masscomm',  (t) => /mass\s+comm/i.test(t)],
       ['psych',     (t) => /psycholog|علم\s*النفس/i.test(t)],
@@ -2865,7 +2871,7 @@
       .observe(document.body, { childList: true, subtree: true });
     run();
     setInterval(() => { if (!document.hidden) run(); }, 60e3);     // keeps "2h left" labels current
-    LOG('v8.7 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
+    LOG('v8.8 loaded | ' + (isCourse ? 'course page' : enableCards ? 'cards ON' : 'no cards on this page'));
   }
 
   /* =====================================================

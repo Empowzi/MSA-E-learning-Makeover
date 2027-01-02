@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.9
+// @version      9.0
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -3293,7 +3293,9 @@
     const DISMISS_KEY = 'msa_dismissed';
     const PHONE_KEY = 'msa_phone_topic';     // ntfy channel name; empty = phone alerts are off (default)
     const QUEUE_KEY = 'msa_phone_queue';     // deadline reminders already handed to ntfy, to be delivered later
-    const TOAST_MS = 60000;
+    const TOAST_MS = 60000;                  // replies to menu commands
+    const STAY_KEY = 'msa_popup_minutes';    // how long notifications stay on screen, set from the menu; 0 = until you close them
+    const STAY_DEFAULT = 5;
     const TAB_ID = Math.random().toString(36).slice(2);
 
     const load = (k, d) => { try { const v = JSON.parse(GM_getValue(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
@@ -3387,11 +3389,12 @@
     // Lives in a shadow root so no website's CSS can change it.
     const TOAST_CSS = `
       :host { all: initial; }
-      .box { ${LIGHT} display: flex; flex-direction: column; gap: 10px; width: 370px; max-width: calc(100vw - 36px); font: 15px/1.5 ${FONT}; direction: ltr; }
+      .box { ${LIGHT} display: flex; flex-direction: column; gap: 10px; width: 370px; max-width: calc(100vw - 36px); font: 15px/1.5 ${FONT}; direction: ltr;
+        max-height: calc(100vh - 110px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 26px; margin: -26px; pointer-events: none; }
       .box.dark { ${DARK} color-scheme: dark; }
       .toast {
         position: relative; display: flex; gap: 12px; padding: 13px 46px 14px 16px; border: 1px solid var(--cp-line); border-radius: 14px;
-        background: var(--cp-card); color: var(--cp-ink); cursor: pointer; box-shadow: 0 10px 26px rgba(var(--cp-shadow), .35); animation: pop .3s ease both, wait 60s linear;
+        background: var(--cp-card); color: var(--cp-ink); cursor: pointer; box-shadow: 0 10px 26px rgba(var(--cp-shadow), .35); animation: pop .3s ease both, wait var(--wait, 60s) linear; flex: none; pointer-events: auto;
       }
       .toast { transition: box-shadow .25s ease; } .toast:hover { border-color: var(--cp-brand); box-shadow: var(--cp-lift); animation-play-state: running, paused; }
       .toast.out { animation: out .25s ease forwards; }
@@ -3465,6 +3468,7 @@
       svg.append(path);
       x.append(svg);
 
+      t.style.setProperty('--wait', (o.life || TOAST_MS) + 'ms');
       if (o.age) t.style.animationDelay = `0s, ${-o.age}ms`;
       const dismiss = () => { if (t.classList.contains('out')) return; t.classList.add('out'); setTimeout(() => t.remove(), 260); };
       const dismissEverywhere = () => {                                  // close it once, it closes in every tab
@@ -3476,15 +3480,16 @@
       if (o.id) shown.set(o.id, dismiss);
       x.onclick = (e) => { e.stopPropagation(); dismissEverywhere(); };
       t.onclick = () => { if (href) window.open(href, '_blank'); dismissEverywhere(); };
-      t.addEventListener('animationend', (e) => { if (e.animationName === 'wait') dismiss(); });      // a minute has passed (paused while you point at it)
+      t.addEventListener('animationend', (e) => { if (e.animationName === 'wait') dismiss(); });      // its time is up (paused while you point at it)
 
       t.append(mid, x);
       box.appendChild(t);
       while (box.children.length > 5) box.firstElementChild.remove();    // keep the stack tidy
+      box.scrollTop = box.scrollHeight;                                  // a tall stack scrolls; the newest stays in view
     }
 
     // Every open tab shows the pop-up when one is broadcast
-    const showStored = (d, age) => showToast(d.heading, d.text, d.href, { id: d.id, level: d.level, card: d.card, age });
+    const showStored = (d, age) => showToast(d.heading, d.text, d.href, { id: d.id, level: d.level, card: d.card, life: d.life, age });
     GM_addValueChangeListener(TOAST_KEY, (name, oldV, newV) => {
       try { showStored(JSON.parse(newV)); } catch (e) { /* ignore */ }
     });
@@ -3494,7 +3499,7 @@
     // theme switched on the e-learning site: pop-ups that are open follow it, in every tab
     GM_addValueChangeListener(DARK_KEY, (name, oldV, dark) => { if (toastBox) toastBox.classList.toggle('dark', dark !== false); });
     // you changed page while a pop-up was up: show it again here for the time it had left
-    load(RECENT_KEY, []).forEach((d) => { const age = Date.now() - d.t; if (age >= 0 && age < TOAST_MS - 5000) showStored(d, age); });
+    load(RECENT_KEY, []).forEach((d) => { const age = Date.now() - d.t; if (age >= 0 && age < (d.life || TOAST_MS) - 5000) showStored(d, age); });
 
     // ---------- Phone alerts (optional, off until you turn them on in the menu) ----------
     // Goes through the free ntfy app. Only the title, course, due time and link are sent, never the message itself.
@@ -3631,8 +3636,12 @@
       });
     }
 
+    // "Until you close them" ends after a week. Reminders and login notes go out of date, so they never stay longer than an hour.
+    const stayMinutes = () => { const m = Number(GM_getValue(STAY_KEY, STAY_DEFAULT)); return m >= 0 ? m : STAY_DEFAULT; };
+    const stayTime = (datesQuickly) => Math.min((stayMinutes() || 7 * 1440) * 60000, datesQuickly ? 3600e3 : Infinity);
+
     // phone = the short text for the phone; without it, nothing is sent there
-    // card = { left, name, sub }: how a single deadline is laid out in the pop-up
+    // card = { left, name, sub }: how a single deadline is laid out in the pop-up; { name, text, brief } for a note that goes out of date
     function notify(heading, text, href, level, phone, card) {
       if (phone) sendToPhone(heading, phone, href, level === 'urgent' || (!level && isImportant(heading + ' ' + text)));
       GM_notification({
@@ -3641,8 +3650,8 @@
         timeout: 20000,
         onclick: () => { if (href) window.open(href, '_blank'); }
       });
-      const d = { id: Date.now() + '-' + Math.random(), t: Date.now(), heading, text, href, level, card };
-      save(RECENT_KEY, [...load(RECENT_KEY, []).filter((o) => Date.now() - o.t < TOAST_MS), d].slice(-5));
+      const d = { id: Date.now() + '-' + Math.random(), t: Date.now(), heading, text, href, level, card, life: stayTime(level || (card && card.brief)) };
+      save(RECENT_KEY, [...load(RECENT_KEY, []).filter((o) => Date.now() - o.t < (o.life || TOAST_MS)), d].slice(-5));
       save(TOAST_KEY, d);
       showStored(d);                         // this tab (ignored if the listener already showed it)
     }
@@ -3656,11 +3665,10 @@
       if (force || Date.now() - last > 6 * 3600 * 1000) {
         save(WARN_KEY, Date.now());
         const saved = GM_getValue(USER_KEY, '') && GM_getValue(PASS_KEY, '');
-        notify('MSA e-learning',
-          saved
-            ? 'You are logged out and the silent login did not work. Open the site once so I can log in again.'
-            : 'You are logged out. Open the site and log in so I can keep checking. Save your login there to have this done for you.',
-          BASE + '/');
+        const text = saved
+          ? 'You are logged out and the silent login did not work. Open the site once so I can log in again.'
+          : 'You are logged out. Open the site and log in so I can keep checking. Save your login there to have this done for you.';
+        notify('MSA e-learning', text, BASE + '/', undefined, '', { name: 'MSA e-learning', text, brief: true });
       }
     }
 
@@ -3999,6 +4007,15 @@
     });
     GM_registerMenuCommand('Send test notification', () =>
       notify('New announcement – Engineering Physics II', 'Test: assignment due soon\nThis is where the message text will appear.', BASE));
+    GM_registerMenuCommand('Pop-ups: how long they stay', () => {
+      const answer = prompt('How many minutes should pop-ups stay on screen?\n\nType 0 to keep them until you close them. ' +
+        'Deadline reminders stay for an hour at most, because their time left goes out of date.', stayMinutes());
+      if (answer === null) return;
+      const m = Number(answer.trim().replace(',', '.'));
+      if (!answer.trim() || !(m === 0 || (m >= 0.5 && m <= 1440))) { alert('Please type 0, or a number of minutes from 0.5 to 1440. Nothing was changed.'); return; }
+      GM_setValue(STAY_KEY, m);
+      showToast('Pop-ups', m ? `New pop-ups will stay for ${m} ${m === 1 ? 'minute' : 'minutes'}.` : 'New pop-ups will stay until you close them.');
+    });
     registerPhoneMenu();
     GM_registerMenuCommand('Reset (forget everything)', async () => {
       if (!confirm('Reset the script?\n\nThis removes your saved login, turns off phone alerts and forgets which notifications you have seen. Your courses and work on e-learning are not touched.')) return;

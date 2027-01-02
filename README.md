@@ -35,6 +35,7 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 
 **Pop-up alerts on any website**
 - New course announcements and bell notifications appear as pop-ups on whatever site you have open, plus a system notification
+- Pop-ups stay for 5 minutes, or as long as you choose in the menu, and follow you from page to page until then
 - Messages containing words like *assignment*, *deadline*, *quiz*, or *exam* are highlighted as important
 - Checks every 5 minutes, using only one open tab at a time
 
@@ -67,6 +68,7 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 Open your userscript manager's menu on any page to find:
 - **Check now**: run the notification check immediately
 - **Send test notification**: preview how a pop-up looks
+- **Pop-ups: how long they stay**: set the minutes, or 0 to keep them until you close them (deadline reminders stay for an hour at most)
 - **Set / change saved e-learning login**: save or update the login used by auto login (only on the e-learning site, with the password hidden as you type)
 - **Forget saved login**: delete the saved username and password
 - **Phone alerts: turn on / show channel name**, **send a test**, **turn off**: manage alerts on your phone

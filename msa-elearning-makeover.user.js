@@ -4,7 +4,7 @@
 // @author       Empowzi
 // @license      Copyright 2026 Empowzi. All rights reserved.
 // @namespace    https://tampermonkey.net/
-// @version      8.8
+// @version      8.9
 // @description  Beige and brown look with light and dark mode, subject photos on course cards, deadline panel on My courses, auto login, plus pop-ups on any website for new MSA announcements and upcoming deadlines
 // @match        *://*/*
 // @noframes
@@ -3292,6 +3292,7 @@
     const RECENT_KEY = 'msa_recent_toasts';
     const DISMISS_KEY = 'msa_dismissed';
     const PHONE_KEY = 'msa_phone_topic';     // ntfy channel name; empty = phone alerts are off (default)
+    const QUEUE_KEY = 'msa_phone_queue';     // deadline reminders already handed to ntfy, to be delivered later
     const TOAST_MS = 60000;
     const TAB_ID = Math.random().toString(36).slice(2);
 
@@ -3514,6 +3515,90 @@
       return false;
     }
 
+    // ---------- Deadline reminders queued on ntfy, so they arrive even when this computer is off ----------
+    // ntfy holds a message for up to 3 days and lets us replace or cancel it by its id. After every deadline check the
+    // queue is matched to the list: new reminders are added, and those for submitted or moved work are cancelled.
+    const QUEUE_AHEAD = 3 * 864e5 - 10 * 60000;   // a little under ntfy's limit, in case this computer's clock is off
+    const QUEUE_MIN = 60000;                      // closer than this, the normal reminder sends it
+    const queueId = (d, h) => `d${d.id}-${Math.round(d.ts / 1000)}-${h}`.replace(/[^-\w]/g, '').slice(0, 64);
+    const getQueue = () => load(QUEUE_KEY, {});
+    const isQueued = (r) => !!getQueue()[queueId(r.d, r.step)];
+    // change one entry on a fresh copy, so two tabs do not overwrite each other
+    const setQueued = (id, entry) => { const q = getQueue(); if (entry) q[id] = entry; else delete q[id]; save(QUEUE_KEY, q); };
+    const activityOf = (href) => { try { const q = new URL(href, BASE).searchParams; return q.get('cmid') || q.get('id') || ''; } catch { return ''; } };
+
+    async function cancelQueued(topic, id) {
+      try {
+        const r = await request(`https://ntfy.sh/${topic}/${id}`, { method: 'DELETE' });
+        return r.status >= 200 && r.status < 300;
+      } catch { return false; }
+    }
+
+    // phone alerts are being turned off: cancel everything still waiting. Gives back how many could not be cancelled.
+    async function emptyQueue(topic) {
+      const waiting = Object.entries(getQueue()).filter(([, e]) => e.at > Date.now()).map(([id]) => id);
+      GM_deleteValue(QUEUE_KEY);
+      if (!topic) return 0;
+      const done = await Promise.all(waiting.map((id) => cancelQueued(topic, id)));
+      return done.filter((ok) => !ok).length;
+    }
+
+    let syncing = false;
+    async function syncQueue() {
+      const topic = GM_getValue(PHONE_KEY, '');
+      if (!topic || syncing) return;
+      syncing = true;
+      try {
+        const now = Date.now();
+        const wanted = {};            // reminders to have on ntfy
+        const valid = new Set();      // every reminder that still belongs to a deadline, including one about to go out
+        load(DEADLINES_KEY, { list: [] }).list.forEach((d) => CONFIG.remindHoursBefore.forEach((h) => {
+          const at = d.ts - h * 3600e3;
+          valid.add(queueId(d, h));
+          if (at < now + QUEUE_MIN || at > now + QUEUE_AHEAD) return;
+          const msg = {
+            title: clip(`Due in ${timeLeft(h * 3600e3)}${d.subject ? ' – ' + d.subject : ''}`, 150),
+            message: clip(`${d.name}\n${whenText(d.ts)}`, 400),
+            click: d.href || BASE + '/my/', priority: h <= 3 ? 4 : 3, tags: [h <= 3 ? 'fire' : 'mortar_board']
+          };
+          wanted[queueId(d, h)] = { at, msg };
+        }));
+        // cancel first: a reminder for work you have handed in is worse than a late one
+        for (const [id, e] of Object.entries(getQueue())) {
+          if (e.at <= now) { if (e.at < now - 4 * 864e5) setQueued(id, null); continue; }   // delivered: kept for a while, so it is not sent twice
+          if (valid.has(id)) continue;
+          if (!(await cancelQueued(topic, id))) return;                                     // no connection: the next check tries again
+          setQueued(id, null);
+        }
+        for (const [id, { at, msg }] of Object.entries(wanted).sort((a, b) => a[1].at - b[1].at).slice(0, 40)) {
+          const sig = JSON.stringify(msg);
+          const old = getQueue()[id];
+          if (old && old.sig === sig) continue;
+          const r = await request('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic, ...msg, sequence_id: id, delay: String(Math.round(at / 1000)) }) });
+          if (r.status < 200 || r.status >= 300) { console.warn('[MSA notifier] Reminder not queued: HTTP', r.status); return; }
+          if (GM_getValue(PHONE_KEY, '') !== topic) { cancelQueued(topic, id); return; }     // turned off in the meantime
+          setQueued(id, { at, sig, cm: activityOf(msg.click) });
+        }
+      } catch (e) {
+        console.warn('[MSA notifier] Could not update the queued reminders:', e);
+      } finally {
+        syncing = false;
+      }
+    }
+
+    // You are on an activity that has a reminder waiting. If you have just submitted it, cancel now: you may close the computer next.
+    async function recheckThisActivity() {
+      const cm = ON_ELEARNING && GM_getValue(PHONE_KEY, '') && activityOf(location.href);
+      if (!cm || !/^\/mod\//.test(location.pathname)) return;
+      if (!Object.values(getQueue()).some((e) => e.cm === cm && e.at > Date.now())) return;
+      try { await checkDeadlines(await getSession()); } catch { return; }
+      await syncQueue();
+    }
+
+    const leftText = (n) => (n ? `\n\n${n === 1 ? '1 queued reminder' : n + ' queued reminders'} could not be cancelled and may still arrive. ` +
+      'To stop them, remove the channel in the ntfy app.' : '');
+
     function registerPhoneMenu() {
       const showName = (topic) => prompt('Phone alerts are on.\n\nIn the ntfy app on your phone, tap + and add this channel name. ' +
         'Keep it private: anyone who has it can read your alerts.', topic);
@@ -3528,16 +3613,21 @@
         let topic = GM_getValue(PHONE_KEY, '');
         if (!topic) {
           if (!confirm('Turn on phone alerts?\n\nThe title, course, due time and link of new alerts will be sent through ntfy.sh, a free notification ' +
-            'service that is not part of MSA. Your login and the message text are never sent.\n\nAlerts are sent only while this browser is open.')) return;
+            'service that is not part of MSA. Your login and the message text are never sent.\n\nDeadline reminders are queued there up to 3 days ahead, so they arrive even when this computer is off. ' +
+            'Announcements and bell alerts are sent only while this browser is open.')) return;
           topic = 'msa-' + [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+          GM_deleteValue(QUEUE_KEY);
           GM_setValue(PHONE_KEY, topic);
+          syncQueue();
         }
         showName(topic);
       });
       GM_registerMenuCommand('Phone alerts: send a test', test);
-      GM_registerMenuCommand('Phone alerts: turn off', () => {
+      GM_registerMenuCommand('Phone alerts: turn off', async () => {
+        const topic = GM_getValue(PHONE_KEY, '');
         GM_deleteValue(PHONE_KEY);
-        alert('Phone alerts are off. If you turn them on again, you will get a new channel name.');
+        const left = await emptyQueue(topic);
+        alert('Phone alerts are off. If you turn them on again, you will get a new channel name.' + leftText(left));
       });
     }
 
@@ -3821,12 +3911,11 @@
         save(REMINDED_KEY, sent);
         const level = (list) => (list.some((r) => r.d.ts - Date.now() <= 3 * 3600e3) ? 'urgent' : 'normal');
         if (due.length > 3) {
-          notify(`${due.length} deadlines coming up`,
-            due.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n'), BASE + '/my/', level(due),
-            due.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n'));
+          const lines = (list) => list.map((r) => `• ${r.d.name} – ${timeLeft(r.d.ts - Date.now())} left`).join('\n');
+          notify(`${due.length} deadlines coming up`, lines(due), BASE + '/my/', level(due), lines(due.filter((r) => !isQueued(r))));
         } else {
           due.forEach((r) => notify(`Due in ${timeLeft(r.d.ts - Date.now())}${r.d.subject ? ' – ' + r.d.subject : ''}`,
-            `${r.d.name}\n${whenText(r.d.ts)}`, r.d.href || BASE + '/my/', level([r]), `${r.d.name}\n${whenText(r.d.ts)}`,
+            `${r.d.name}\n${whenText(r.d.ts)}`, r.d.href || BASE + '/my/', level([r]), isQueued(r) ? '' : `${r.d.name}\n${whenText(r.d.ts)}`,
             { left: shortLeft(r.d.ts - Date.now()), name: r.d.name, sub: [r.d.subject, whenText(r.d.ts)].filter(Boolean).join(', ') }));
         }
       } finally {
@@ -3848,6 +3937,7 @@
         // deadlines first; if one part fails, the others still run
         try { await checkDeadlines(session, stats); } catch (e) { console.warn('[MSA notifier] Deadline check failed:', e); }
         await remind();
+        if (stats.deadlines !== null) await syncQueue();
         await discoverCourses(session);
         try { await checkBell(session, stats); } catch (e) { console.warn('[MSA notifier] Bell check failed:', e); stats.problem = 'The alerts could not be read.'; }
         await authed(() => checkAnnouncements(stats));
@@ -3910,7 +4000,7 @@
     GM_registerMenuCommand('Send test notification', () =>
       notify('New announcement – Engineering Physics II', 'Test: assignment due soon\nThis is where the message text will appear.', BASE));
     registerPhoneMenu();
-    GM_registerMenuCommand('Reset (forget everything)', () => {
+    GM_registerMenuCommand('Reset (forget everything)', async () => {
       if (!confirm('Reset the script?\n\nThis removes your saved login, turns off phone alerts and forgets which notifications you have seen. Your courses and work on e-learning are not touched.')) return;
       save(SEEN_KEY, {});
       save(COURSES_KEY, {});
@@ -3921,8 +4011,10 @@
       save(DEADLINES_KEY, { t: 0, list: [] });
       save(REMINDED_KEY, {});
       save(LOGIN_TRY_KEY, { t: 0, fails: 0 });
+      const topic = GM_getValue(PHONE_KEY, '');
       [USER_KEY, PASS_KEY, PENDING_KEY, NO_SAVE_KEY, PHONE_KEY].forEach((k) => GM_deleteValue(k));
-      alert('Reset done. Your saved login was removed and phone alerts are off. The next check will save what exists now as the starting point.');
+      const left = await emptyQueue(topic);
+      alert('Reset done. Your saved login was removed and phone alerts are off. The next check will save what exists now as the starting point.' + leftText(left));
     });
 
     setTimeout(() => {
@@ -3930,6 +4022,7 @@
       tick();
     }, 8000);
     setInterval(tick, 30000);
+    setTimeout(recheckThisActivity, 1000);
   }
 
   /* =====================================================

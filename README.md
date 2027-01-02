@@ -41,7 +41,9 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 **Phone alerts (optional)**
 - Sends new announcements, bell alerts and deadline reminders to your phone through the free [ntfy](https://ntfy.sh) app
 - To set it up: install ntfy, choose **Phone alerts: turn on / show channel name** in your userscript manager's menu, then add that channel name in the app
-- Works only while your browser is open on a computer
+- Deadline reminders (3 days, 1 day and 3 hours before) are queued on ntfy up to 3 days ahead, so they arrive even when your computer is off. Open your browser at least once every 3 days to keep the queue filled
+- When you submit work, its queued reminders are cancelled the next time the script checks. If you submit from your phone while the computer is off, a reminder can still arrive
+- Announcements and bell alerts reach your phone only while your browser is open on a computer
 
 ## Install
 
@@ -52,7 +54,7 @@ A userscript that gives the MSA e-learning site (Moodle) a cleaner look, adds a 
 ## Privacy
 
 - By default, the script talks only to `e-learning.msa.edu.eg`. There is no tracking.
-- **Phone alerts are off unless you turn them on.** When they are on, the title, course, due time and link of each alert are sent through [ntfy.sh](https://ntfy.sh), a free notification service that is not part of MSA. Your login and the message text are never sent. Anyone who has your channel name can read your alerts, so keep it private.
+- **Phone alerts are off unless you turn them on.** When they are on, the title, course, due time and link of each alert are sent through [ntfy.sh](https://ntfy.sh), a free notification service that is not part of MSA. Deadline reminders are sent there up to 3 days early and wait on ntfy.sh until they are due. Your login and the message text are never sent. Anyone who has your channel name can read your alerts, so keep it private.
 - It runs on all websites only so it can show pop-up alerts wherever you are. On sites other than e-learning, it adds the pop-up box and nothing else.
 - **Your password is saved only if you say yes.** After you log in, the script asks whether to save your login. If you choose **Save login**, your username and password are stored **unencrypted** in your userscript manager's storage on your own device, and are sent only to `e-learning.msa.edu.eg`. What you typed is kept there for up to 10 minutes while the question waits for an answer, then removed the next time you open e-learning. Say no on a shared computer.
 - To delete the saved login, use **Forget saved login** or **Reset** in the userscript manager's menu.
